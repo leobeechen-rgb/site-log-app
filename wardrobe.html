@@ -262,7 +262,7 @@ dialog .primary,dialog .danger{font:500 15px/1.5 var(--sans)}
 <section class="screen" data-screen="calendar"><div class="head"><button class="back" data-go="home">‹</button><h1>穿搭日曆</h1><span></span></div><div class="calendar-title"></div><div class="calendar"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div><div class="calendar" id="days"></div><div class="day-look" id="planDetail"><h3></h3><div id="planBody"></div></div></section>
 <section class="screen" data-screen="ai"><div class="head"><button class="back" data-go="home" aria-label="返回首頁"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><div class="inner-heading"><p class="eyebrow">LE STUDIO DU STYLE</p><h1>AI 穿搭助理</h1><p class="page-subtitle">從今天的心情，尋找穿搭靈感。</p></div></div><p class="ui-notice">對話介面示意 · AI 推薦服務尚未串接</p><div class="assistant-tabs" aria-label="穿搭情境示意"><button class="active" type="button">場合推薦</button><button type="button">天氣穿搭</button><button type="button">旅行清單</button></div><div class="chat" id="chat" aria-live="polite"><div class="bubble"><strong class="welcome-title">今天，想成為什麼模樣？</strong>從一場見面、一段旅行，或悠閒的週末開始。<br>選一個情境，寫下你想呈現的風格。</div></div><div class="suggestion-heading"><h2>從這裡開始</h2><span>STYLE NOTES</span></div><div class="prompts"><button type="button">明天要見客戶，幫我配一套正式但不要太商務的穿搭。</button><button type="button">週末出去走走，想要舒服又有型。</button><button type="button">最近有點冷，幫我搭一套保暖穿搭。</button></div><div class="composer"><input id="ask" aria-label="輸入穿搭需求" placeholder="寫下今天的穿搭心情…"><button class="send" id="send" type="button" aria-label="送出訊息"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-6.5 18-4-7.5L3 9.5 21 3ZM10.5 13.5 21 3"/></svg></button></div></section>
 <section class="screen" data-screen="stats"><div class="head"><button class="back" data-go="home">‹</button><h1>衣櫃數據</h1><span></span></div><div class="period"><button class="active">目前衣櫃</button><button data-go="calendar">穿搭日曆</button></div><div class="stat-grid"><div class="stat">衣物總數<br><strong id="statTotal">0 件</strong></div><div class="stat">收藏單品<br><strong id="statFavorite">0 件</strong></div><div class="stat">最多分類<br><strong id="statCategory">—</strong></div><div class="stat">最多顏色<br><strong id="statColor">—</strong></div></div><div class="chart-wrap"><h3>衣物分類比例</h3><div class="chart" id="statChart"></div><p class="stat-note" id="statLegend">加入衣物後，就能看見你的衣櫃分析。</p><div class="script" style="margin-top:25px;text-align:center">Style is a way to say who you are<br>without having to speak.</div></div></section>
-<dialog id="itemDialog"><form method="dialog"><div class="head"><h1>編輯衣物</h1><button class="icon-btn" value="cancel">×</button></div><label>名稱<input id="editName"></label><label>品牌<input id="editBrand"></label><label>分類<select id="editCategory"><option>上衣</option><option>褲子</option><option>外套</option><option>鞋子</option><option>帽子</option><option>包包</option><option>配件</option><option>其他</option></select></label><div class="dialog-actions"><button type="button" class="danger" id="deleteItem">刪除</button><button type="button" class="primary" id="updateItem">儲存修改</button></div></form></dialog><div class="toast" id="toast"></div>
+<dialog id="itemDialog"><form method="dialog"><div class="head"><h1>編輯衣物</h1><button class="icon-btn" value="cancel">×</button></div><label>名稱<input id="editName"></label><label>品牌<input id="editBrand"></label><label>分類<select id="editCategory"><option>上衣</option><option>褲子</option><option>外套</option><option>鞋子</option><option>帽子</option><option>包包</option><option>配件</option><option>其他</option></select></label><button type="button" class="small-btn hidden" id="reCut" style="width:100%;margin:10px 0 0">重新去背</button><p class="bg-status" id="reCutStatus" role="status"></p><div class="dialog-actions"><button type="button" class="danger" id="deleteItem">刪除</button><button type="button" class="primary" id="updateItem">儲存修改</button></div></form></dialog><div class="toast" id="toast"></div>
 <div class="auth-layer hidden" id="authLayer"><div class="auth-card"><div class="fleur" style="text-align:center">⚜</div><h2>Le Vestiaire</h2><div class="brand-sub" style="text-align:center">CLOUD ACCOUNT</div><div class="auth-tabs"><button class="active" data-mode="login">登入</button><button data-mode="register">註冊</button></div><input id="authEmail" type="email" autocomplete="email" placeholder="Email"><input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="密碼（至少 6 個字元）"><p class="auth-msg" id="authMsg"></p><button class="primary" style="width:100%" id="authSubmit">登入</button><button class="outline" style="width:100%;margin-top:10px" id="authClose">返回</button></div></div>
 <nav class="bottom hidden" id="nav" aria-label="主要導覽"><button data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg>首頁</button><button data-go="closet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6a3 3 0 1 1 4 2.8V11l8 6a2 2 0 0 1-1 3H4a2 2 0 0 1-1-3l8-6"/></svg>衣櫃</button><button class="plus" data-go="add" aria-label="新增衣物"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg></button><button data-go="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2ZM7 2v6m10-6v6M3 11h18"/></svg>日曆</button><button data-go="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 8 0 0 1 16 0v2"/></svg>我的</button></nav>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script><script>
@@ -469,6 +469,7 @@ async function shrink(file,max=1400){
   c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
   return new Promise(res=>c.toBlob(res,'image/png'));
 }
+window.__vcRemoveBg=async(file,onProgress)=>{const mod=await load(),rb=mod.removeBackground||mod.default;return rb(await shrink(file),{model:'small',output:{format:'image/png'},progress:onProgress})};
 document.querySelector('#file').addEventListener('change',async()=>{
   const my=++token,orig=selectedFile,btn=document.querySelector('#saveItem');
   if(!orig||!document.querySelector('#bgRemove').checked){status('');return}
@@ -487,6 +488,31 @@ document.querySelector('#file').addEventListener('change',async()=>{
     if(my===token){selectedFile=orig;status('去背失敗，將使用原始照片（可能是網路或手機不支援）');}
   }finally{if(my===token){busy=false;btn.disabled=false}}
 });
+})();
+</script>
+<script>
+/* 舊衣服補去背：編輯衣物 → 重新去背 */
+(()=>{
+const btn=document.querySelector('#reCut'),st=document.querySelector('#reCutStatus');
+const _open=openEditor;
+openEditor=function(x){_open(x);st.textContent='';btn.disabled=false;btn.classList.toggle('hidden',!(x.image_path&&x.image_url&&!/-cutout\.png$/.test(x.image_path)))};
+btn.onclick=async()=>{
+  const x=editingItem;if(!x||!x.image_path||!session)return;
+  btn.disabled=true;st.textContent='正在讀取原始照片…';
+  try{
+    const res=await fetch(x.image_url);if(!res.ok)throw new Error('fetch');
+    const src=new File([await res.blob()],'src.jpg',{type:'image/jpeg'});
+    st.textContent='正在去背… 第一次需下載模型，請稍候';
+    const out=await window.__vcRemoveBg(src,(k,c,t)=>{if(/fetch/.test(k)&&t)st.textContent='下載模型 '+Math.round(c/t*100)+'%'});
+    const path=session.user.id+'/'+crypto.randomUUID()+'-cutout.png';
+    const up=await db.storage.from('wardrobe').upload(path,out,{contentType:'image/png',upsert:false});
+    if(up.error)throw up.error;
+    const {error}=await db.from('wardrobe_items').update({image_path:path}).eq('id',x.id);
+    if(error){await db.storage.from('wardrobe').remove([path]);throw error}
+    await db.storage.from('wardrobe').remove([x.image_path]);
+    itemDialog.close();await loadClothes();showToast('已完成去背');
+  }catch(e){st.textContent='去背失敗，原照片沒有被改動（請確認網路後再試）';btn.disabled=false}
+};
 })();
 </script>
 </body></html>
