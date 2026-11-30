@@ -2837,6 +2837,20 @@
     }
   }
 
+  /* 3b · 手機全螢幕編輯面板開著時，不讓底部列／頂端列擋住面板
+        原因：面板是被包在頁面根節點裡（.hb-landing-bg 有 isolation:isolate、其子層 z-index:1），
+        上面 z-index:9000 只在那一層裡有效，蓋不過 body 層的底部列（.hbtb z-index:40），
+        所以「新增／篩選」列＋底部分頁列會壓住最底下的欄位和儲存鈕，滑到底也看不到。
+        做法：面板開著時隱藏這兩條固定列，並讓面板所在的那一層不再自成層級。 */
+  @supports selector(:has(input)){
+    @media (max-width: 768px){
+      body:has([style*="position: fixed"][style*="inset"]:not(.hb-mkt-page):has(input, select, textarea)) > .hbtb,
+      body:has([style*="position: fixed"][style*="inset"]:not(.hb-mkt-page):has(input, select, textarea)) > .hbtt{ display: none !important; }
+      .hb-company > *:has([style*="position: fixed"][style*="inset"]:not(.hb-mkt-page):has(input, select, textarea)){ z-index: auto !important; }
+      .hb-company:has([style*="position: fixed"][style*="inset"]:not(.hb-mkt-page):has(input, select, textarea)) .hb-dbback{ display: none !important; }
+    }
+  }
+
   /* 4 · 估價單明細表：手機改成「每筆一組」直向卡片，不再左右拖動 */
   @media (max-width: 768px){
     div[style*="overflow-x: auto"]:has(> table.hb-qt){
