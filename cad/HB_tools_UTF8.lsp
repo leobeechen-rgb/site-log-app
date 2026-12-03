@@ -1519,13 +1519,251 @@
 (defun c:HBPULL () (hb:pull nil))
 
 ;;; ==========================================================
+;;;  系統櫃拆圖（讀你現有的立面圖）：
+;;;    1. 在你畫好的立面上，一格一格點「左下角、右上角」框出每個櫃體單元（A、B、C…）
+;;;    2. 每個單元在對話框填：深度、層板數、抽屜、門型…（寬、高由你框的範圍自動量出）
+;;;    3. 點一個位置，自動畫出：單元編號圈、「單元配置表」、「板件表」、五金數量
+;;;  直接打指令也行：HBCAB
+;;;
+;;;  先用通用規則（廠商還沒定，之後可再改成廠商的規格）：
+;;;    - 圖面單位＝公分；表格單位＝mm
+;;;    - 側板／頂板／底板深度 ＝ 櫃深 － 背板厚
+;;;    - 層板深度 ＝ 側板深度 － 1 cm（前緣退縮）
+;;;    - 背板貼在櫃體後面，長寬各比櫃體小 0.6 cm
+;;;    - 門片／抽屜面板與櫃體邊緣、彼此之間留縫 0.3 cm
+;;;    - 踢腳板在兩側板之間，高度＝踢腳高（沒有就填 0）
+;;; ==========================================================
+(setq hb:*cab-layers*
+  '(("I-櫃體-拆圖標註" 7  9 "Continuous" T)
+    ("I-櫃體-拆圖文字" 7 13 "Continuous" T)))
+(setq hb:*cab-gap* 0.3)
+(setq hb:*cab-backinset* 0.6)
+(setq hb:*cab-setback* 1.0)
+
+;;; 上次輸入的值（本次 CAD 開著期間會記得）
+(if (not hb:*cab*)
+  (setq hb:*cab*
+    (list (cons "D" 58.0) (cons "t" 1.8) (cons "bt" 0.5) (cons "k" 0.0)
+          (cons "nsh" 0) (cons "ndr" 0) (cons "dh" 20.0)
+          (cons "door" "P") (cons "scale" 20.0))))
+
+(defun hb:cget (k) (cdr (assoc k hb:*cab*)))
+(defun hb:cset (k v / old)
+  (setq old (assoc k hb:*cab*))
+  (if old (setq hb:*cab* (subst (cons k v) old hb:*cab*))
+          (setq hb:*cab* (cons (cons k v) hb:*cab*))))
+(defun hb:ug (u k) (cdr (assoc k u)))          ; 取單元的欄位
+
+;;; ---------- 畫圖小工具（entmake，不動 CAD 目前設定） ----------
+(defun hb:cab-prep (/ doc)
+  (setq doc (vla-get-ActiveDocument (vlax-get-acad-object)))
+  (foreach s hb:*cab-layers*
+    (if (not (tblsearch "LAYER" (car s))) (hb:mklayer doc s))))
+
+(defun hb:cab-ln (a b lay)
+  (entmake (list '(0 . "LINE") (cons 8 lay) (cons 10 (list (car a) (cadr a) 0.0)) (cons 11 (list (car b) (cadr b) 0.0)))))
+
+(defun hb:cab-txt (p str h j / sty l)
+  (setq l "I-櫃體-拆圖文字"
+        sty (if (tblsearch "STYLE" "赫柏-中文") "赫柏-中文" (getvar "TEXTSTYLE")))
+  (if (= j 1)
+    (entmake (list '(0 . "TEXT") (cons 8 l) (cons 7 sty) (cons 10 (list (car p) (cadr p) 0.0)) (cons 40 h)
+                   (cons 1 str) (cons 72 1) (cons 11 (list (car p) (cadr p) 0.0)) (cons 73 2)))
+    (entmake (list '(0 . "TEXT") (cons 8 l) (cons 7 sty) (cons 10 (list (car p) (cadr p) 0.0)) (cons 40 h)
+                   (cons 1 str)))))
+
+(defun hb:cab-tag (p str th)
+  (entmake (list '(0 . "CIRCLE") '(8 . "I-櫃體-拆圖標註") (cons 10 (list (car p) (cadr p) 0.0)) (cons 40 (* th 1.1))))
+  (hb:cab-txt p str (* th 0.9) 1))
+
+(defun hb:cab-mm (v) (rtos (* 10.0 v) 2 0))
+
+;;; ---------- 板件計算 ----------
+;;; 回傳 ((名稱 長 寬 厚 數量 封邊) …) ；長寬厚單位 cm
+(defun hb:cab-panels (u / W H D tt bt k nsh ndr dh door g hb dp ds fw hd lst)
+  (setq W (hb:ug u "W") H (hb:ug u "H") D (hb:ug u "D") tt (hb:ug u "t") bt (hb:ug u "bt")
+        k (hb:ug u "k") nsh (hb:ug u "nsh") ndr (hb:ug u "ndr") dh (hb:ug u "dh")
+        door (hb:ug u "door") g hb:*cab-gap*)
+  (setq hb (- H k) dp (- D bt) ds (- dp hb:*cab-setback*) fw (- W (* 2 g)))
+  (setq hd (- H k (* 2 g) (* ndr (+ dh g))))
+  (setq lst
+    (list
+      (list "側板" hb dp tt 2 "前緣")
+      (list "頂板" (- W (* 2 tt)) dp tt 1 "前緣")
+      (list "底板" (- W (* 2 tt)) dp tt 1 "前緣")))
+  (if (> nsh 0) (setq lst (append lst (list (list "層板" (- W (* 2 tt)) ds tt nsh "前緣")))))
+  (setq lst (append lst (list (list "背板" (- W hb:*cab-backinset*) (- hb hb:*cab-backinset*) bt 1 "無"))))
+  (if (> k 0) (setq lst (append lst (list (list "踢腳板" (- W (* 2 tt)) k tt 1 "無")))))
+  (if (> ndr 0) (setq lst (append lst (list (list "抽屜面板" fw dh tt ndr "四邊")))))
+  (cond
+    ((= door "L") (setq lst (append lst (list (list "門片" hd fw tt 1 "四邊")))))
+    ((= door "R") (setq lst (append lst (list (list "門片" hd fw tt 1 "四邊")))))
+    ((= door "P") (setq lst (append lst (list (list "門片" hd (/ (- fw g) 2.0) tt 2 "四邊"))))))
+  lst)
+
+;;; 五金 ((名稱 數量 備註) …)
+(defun hb:cab-hw (u / door hd n H k ndr dh g)
+  (setq door (hb:ug u "door") H (hb:ug u "H") k (hb:ug u "k") ndr (hb:ug u "ndr") dh (hb:ug u "dh") g hb:*cab-gap*)
+  (setq hd (- H k (* 2 g) (* ndr (+ dh g))))
+  (setq n (cond ((<= hd 100) 2) ((<= hd 160) 3) ((<= hd 200) 4) (T 5)))
+  (append
+    (if (/= door "N")
+      (list (list "鉸鏈" (* n (if (= door "P") 2 1)) (strcat "每扇 " (itoa n) " 個，門高 " (rtos hd 2 1) " cm"))))
+    (if (> ndr 0) (list (list "抽屜滑軌（組）" ndr "抽屜盒另依五金規格")))))
+
+(defun hb:cab-doorname (d)
+  (cond ((= d "L") "左開") ((= d "R") "右開") ((= d "P") "對開") (T "無門")))
+
+;;; ---------- 表格 ----------
+;;; rows：每列是字串清單；cw：各欄寬；左上角 (x y)；回傳表格底部的 y
+(defun hb:cab-table (x y rows cw rh th / cx i j x1 r c)
+  (setq cx 0.0)
+  (foreach c cw (setq cx (+ cx c)))
+  (setq i 0)
+  (foreach r rows
+    (hb:cab-ln (list x (- y (* i rh))) (list (+ x cx) (- y (* i rh))) "I-櫃體-拆圖標註")
+    (setq x1 x j 0)
+    (foreach c r
+      (hb:cab-txt (list (+ x1 (/ (nth j cw) 2.0)) (- y (* i rh) (/ rh 2.0))) c (* 0.85 th) 1)
+      (setq x1 (+ x1 (nth j cw)) j (1+ j)))
+    (setq i (1+ i)))
+  (hb:cab-ln (list x (- y (* i rh))) (list (+ x cx) (- y (* i rh))) "I-櫃體-拆圖標註")
+  (setq x1 x)
+  (foreach c cw
+    (hb:cab-ln (list x1 y) (list x1 (- y (* i rh))) "I-櫃體-拆圖標註")
+    (setq x1 (+ x1 c)))
+  (hb:cab-ln (list x1 y) (list x1 (- y (* i rh))) "I-櫃體-拆圖標註")
+  (- y (* i rh)))
+
+;;; ---------- 畫出：單元編號圈＋兩張表＋五金 ----------
+(defun hb:cab-draw (units pt / s th rh y rows cw p id hw u cap)
+  (setq s (/ (hb:cget "scale") 10.0) th (* 2.5 s) rh (* 2.2 th) y (cadr pt))
+  (hb:cab-prep)
+  ;; 單元編號圈：放在每個單元上緣的中間偏上
+  (foreach u units
+    (hb:cab-tag (list (/ (+ (hb:ug u "x1") (hb:ug u "x2")) 2.0) (+ (hb:ug u "y2") (* 2.6 th))) (hb:ug u "id") th))
+  ;; 單元配置表
+  (hb:cab-txt (list (car pt) (+ y (* 0.6 th))) "系統櫃　單元配置表" (* 1.2 th) 0)
+  (setq rows (list (list "單元" "寬 mm" "深 mm" "高 mm" "層板" "抽屜" "門型" "踢腳 mm")))
+  (foreach u units
+    (setq rows (append rows
+      (list (list (hb:ug u "id") (hb:cab-mm (hb:ug u "W")) (hb:cab-mm (hb:ug u "D")) (hb:cab-mm (hb:ug u "H"))
+                  (itoa (hb:ug u "nsh")) (itoa (hb:ug u "ndr")) (hb:cab-doorname (hb:ug u "door"))
+                  (hb:cab-mm (hb:ug u "k")))))))
+  (setq cw (list (* 4 th) (* 7 th) (* 7 th) (* 7 th) (* 5 th) (* 5 th) (* 7 th) (* 8 th)))
+  (setq y (hb:cab-table (car pt) y rows cw rh th))
+  ;; 板件表
+  (setq y (- y (* 3 th)))
+  (hb:cab-txt (list (car pt) (+ y (* 0.6 th))) "板件表" (* 1.2 th) 0)
+  (setq rows (list (list "單元" "編號" "板件" "長 mm" "寬 mm" "厚 mm" "數量" "封邊")))
+  (foreach u units
+    (setq id 0)
+    (foreach p (hb:cab-panels u)
+      (setq id (1+ id))
+      (setq rows (append rows
+        (list (list (hb:ug u "id") (strcat (hb:ug u "id") (itoa id)) (nth 0 p) (hb:cab-mm (nth 1 p)) (hb:cab-mm (nth 2 p))
+                    (hb:cab-mm (nth 3 p)) (itoa (nth 4 p)) (nth 5 p)))))))
+  (setq cw (list (* 4 th) (* 5 th) (* 10 th) (* 8 th) (* 8 th) (* 6 th) (* 5 th) (* 6 th)))
+  (setq y (hb:cab-table (car pt) y rows cw rh th))
+  ;; 五金
+  (setq y (- y (* 1.2 rh)))
+  (foreach u units
+    (foreach hw (hb:cab-hw u)
+      (hb:cab-txt (list (car pt) y)
+        (strcat "五金　單元 " (hb:ug u "id") "：" (nth 0 hw) " × " (itoa (nth 1 hw)) "　（" (nth 2 hw) "）") (* 0.85 th) 0)
+      (setq y (- y rh))))
+  (hb:cab-txt (list (car pt) (- y (* 0.3 rh))) "表格單位 mm；圖面單位 cm。板件規格採通用預設，下單前請與廠商核對。" (* 0.75 th) 0)
+  (length units))
+
+;;; ---------- 每個單元的輸入對話框 ----------
+(defun hb:cab-read-dlg (id W H / dcl r)
+  (setq dcl (load_dialog (hb:write-dcl)) r nil)
+  (if (new_dialog "hb_cab" dcl)
+    (progn
+      (set_tile "info" (strcat "單元 " id "　寬 " (rtos W 2 1) " × 高 " (rtos H 2 1) " cm（由你框選的範圍量出）"))
+      (set_tile "D" (rtos (hb:cget "D") 2 1))
+      (set_tile "t" (rtos (hb:cget "t") 2 1))
+      (set_tile "bt" (rtos (hb:cget "bt") 2 1))
+      (set_tile "k" (rtos (hb:cget "k") 2 1))
+      (set_tile "nsh" (itoa (hb:cget "nsh")))
+      (set_tile "ndr" (itoa (hb:cget "ndr")))
+      (set_tile "dh" (rtos (hb:cget "dh") 2 1))
+      (set_tile (strcat "door" (hb:cget "door")) "1")
+      (action_tile "accept"
+        "(setq hb:*cab-in* (list (get_tile \"D\") (get_tile \"t\") (get_tile \"bt\") (get_tile \"k\") (get_tile \"nsh\") (get_tile \"ndr\") (get_tile \"dh\") (cond ((= (get_tile \"doorN\") \"1\") \"N\") ((= (get_tile \"doorL\") \"1\") \"L\") ((= (get_tile \"doorR\") \"1\") \"R\") (T \"P\"))))(done_dialog 1)")
+      (setq r (= (start_dialog) 1))))
+  (unload_dialog dcl)
+  r)
+
+;;; 檢查輸入；有問題回傳訊息字串，沒問題回傳單元資料（清單）
+(defun hb:cab-apply (in id x1 y1 x2 y2 / W H D tt bt k nsh ndr dh door hd)
+  (setq W (abs (- x2 x1)) H (abs (- y2 y1))
+        D (distof (nth 0 in)) tt (distof (nth 1 in)) bt (distof (nth 2 in)) k (distof (nth 3 in))
+        nsh (atoi (nth 4 in)) ndr (atoi (nth 5 in)) dh (distof (nth 6 in)) door (nth 7 in))
+  (cond
+    ((or (null D) (null tt) (null bt) (null k) (null dh)) "欄位請輸入數字。")
+    ((or (<= D 0) (<= tt 0) (<= bt 0) (< k 0) (<= dh 0)) "尺寸必須大於 0（踢腳可以是 0）。")
+    ((or (< nsh 0) (< ndr 0)) "層板數、抽屜數不能是負的。")
+    ((<= W (* 4 tt)) "這個單元太窄，請確認框選的範圍。")
+    ((<= D (+ bt 2)) "櫃深太小，請確認深度。")
+    ((<= (- H k) (* 4 tt)) "這個單元太矮，請確認框選範圍與踢腳高度。")
+    ((progn (setq hd (- H k (* 2 hb:*cab-gap*) (* ndr (+ dh hb:*cab-gap*))))
+            (and (/= door "N") (< hd 10)))
+      (strcat "抽屜佔太高了，剩下的門片只有 " (rtos hd 2 1) " cm。請減少抽屜數或降低抽屜高度。"))
+    (T
+      (hb:cset "D" D) (hb:cset "t" tt) (hb:cset "bt" bt) (hb:cset "k" k)
+      (hb:cset "nsh" nsh) (hb:cset "ndr" ndr) (hb:cset "dh" dh) (hb:cset "door" door)
+      (list (cons "id" id) (cons "W" W) (cons "H" H) (cons "D" D) (cons "t" tt) (cons "bt" bt) (cons "k" k)
+            (cons "nsh" nsh) (cons "ndr" ndr) (cons "dh" dh) (cons "door" door)
+            (cons "x1" (min x1 x2)) (cons "x2" (max x1 x2)) (cons "y1" (min y1 y2)) (cons "y2" (max y1 y2))))))
+
+;;; ---------- 主流程 ----------
+(defun hb:cab (/ doc units n p1 p2 res ok sc pt id)
+  (setq doc (vla-get-ActiveDocument (vlax-get-acad-object)) units nil n 0)
+  (hb:begin '("CMDECHO"))
+  (setq sc (getreal (strcat "\n圖面比例 1/<" (rtos (hb:cget "scale") 2 0) ">：")))
+  (if sc (hb:cset "scale" sc))
+  (while (and (< n 26)
+              (setq id (chr (+ 65 n)))
+              (setq p1 (getpoint (strcat "\n單元 " id "：點選這一格的「左下角」（直接按 Enter 結束）："))))
+    (setq p2 (getcorner p1 "\n點選這一格的「右上角」："))
+    (if p2
+      (progn
+        (setq ok nil)
+        (while (not ok)
+          (if (hb:cab-read-dlg id (abs (- (car p2) (car p1))) (abs (- (cadr p2) (cadr p1))))
+            (progn
+              (setq res (hb:cab-apply hb:*cab-in* id (car p1) (cadr p1) (car p2) (cadr p2)))
+              (if (listp res)
+                (progn (setq units (append units (list res)) n (1+ n) ok T))
+                (alert res)))
+            (setq ok T))))))
+  (if units
+    (progn
+      (setq pt (getpoint "\n指定「表格」左上角的位置（建議放在圖面空白處）："))
+      (if pt
+        (progn
+          (vla-StartUndoMark doc)
+          (setq hb:*undo-open* T)
+          (hb:cab-draw units pt)
+          (vla-EndUndoMark doc)
+          (setq hb:*undo-open* nil)
+          (hb:say (strcat "完成：" (itoa (length units)) " 個單元，配置表與板件表已畫好（整次可用 U 退回）。"))))
+      )
+    (hb:say "沒有框選任何單元。"))
+  (hb:end)
+  (princ))
+
+(defun c:HBCAB () (hb:cab))
+
+;;; ==========================================================
 ;;;  面板（DCL 在執行時自動產生，不用另外放檔案）
 ;;; ==========================================================
 (defun hb:write-dcl (/ fn f)
   (setq fn (strcat (getvar "TEMPPREFIX") "HB_tools.dcl"))
   (setq f (open fn "w"))
   (foreach s
-    '("hb_main : dialog { label = \"赫柏工具  HERFULSINS（第 21 版）\";"
+    '("hb_main : dialog { label = \"赫柏工具  HERFULSINS（第 22 版）\";"
       " : text { label = \"點按鈕就好，不用記指令。下次只要輸入 HB 打開這裡。\"; }"
       " : spacer { height = 0.5; }"
       " : boxed_column { label = \"出 PDF（A3 橫式、1:1、存到 PDF_OUTPUT）\";"
@@ -1554,6 +1792,9 @@
       "           : button { key = \"pL\"; label = \"左側\"; }"
       "           : button { key = \"pR\"; label = \"右側\"; } }"
       " }"
+      " : boxed_column { label = \"系統櫃拆圖（框選立面單元 → 配置表＋板件表）\";"
+      "   : button { key = \"cab\"; label = \"系統櫃拆圖\"; height = 2.2; }"
+      " }"
       " : boxed_column { label = \"樣板與 3D\";"
       "   : button { key = \"newcase\"; label = \"新增案子（從赫柏樣板開新圖）\"; height = 2.2; }"
       "   : row { : button { key = \"tomax\"; label = \"給 3ds Max\"; }"
@@ -1566,6 +1807,25 @@
       " }"
       " : spacer { height = 0.5; }"
       " : button { key = \"cancel\"; label = \"關閉\"; is_cancel = true; fixed_width = true; alignment = centered; width = 14; }"
+      "}"
+      "hb_cab : dialog { label = \"系統櫃拆圖：單元資料\";"
+      " : text { key = \"info\"; label = \"\"; width = 52; }"
+      " : boxed_row { label = \"板材（cm）\";"
+      "   : edit_box { key = \"D\"; label = \"櫃深\"; edit_width = 5; }"
+      "   : edit_box { key = \"t\"; label = \"板厚\"; edit_width = 5; }"
+      "   : edit_box { key = \"bt\"; label = \"背板厚\"; edit_width = 5; }"
+      "   : edit_box { key = \"k\"; label = \"踢腳高\"; edit_width = 5; } }"
+      " : boxed_row { label = \"內部配置\";"
+      "   : edit_box { key = \"nsh\"; label = \"層板數\"; edit_width = 4; }"
+      "   : edit_box { key = \"ndr\"; label = \"抽屜數\"; edit_width = 4; }"
+      "   : edit_box { key = \"dh\"; label = \"抽屜面板高\"; edit_width = 5; } }"
+      " : boxed_radio_row { label = \"門片（在抽屜上方）\";"
+      "   : radio_button { key = \"doorN\"; label = \"無門\"; }"
+      "   : radio_button { key = \"doorL\"; label = \"左開\"; }"
+      "   : radio_button { key = \"doorR\"; label = \"右開\"; }"
+      "   : radio_button { key = \"doorP\"; label = \"對開\"; } }"
+      " : row { : button { key = \"accept\"; label = \"確定\"; is_default = true; width = 14; }"
+      "         : button { key = \"cancel\"; label = \"略過這格\"; is_cancel = true; width = 14; } }"
       "}"
       "hb_leg : dialog { label = \"圖例＋數量表\";"
       " : text { label = \"勾選要放進圖例表的符號（可複選；這一頁有用到的已經勾好，後面是數量）：\"; }"
@@ -1659,6 +1919,7 @@
         (action_tile "pD" "(done_dialog 22)")
         (action_tile "pL" "(done_dialog 23)")
         (action_tile "pR" "(done_dialog 24)")
+        (action_tile "cab" "(done_dialog 25)")
         (setq act (start_dialog))))
     (unload_dialog id)
     (cond
@@ -1684,8 +1945,9 @@
       ((= act 21) (hb:pull "U") (setq act 0))
       ((= act 22) (hb:pull "D") (setq act 0))
       ((= act 23) (hb:pull "L") (setq act 0))
-      ((= act 24) (hb:pull "R") (setq act 0))))
+      ((= act 24) (hb:pull "R") (setq act 0))
+      ((= act 25) (hb:cab) (setq act 0))))
   (princ))
 
-(princ "\n【赫柏】赫柏工具（第 21 版）已載入。輸入 HB 打開面板。（調整：抽屜字與箭頭加大）")
+(princ "\n【赫柏】赫柏工具（第 22 版）已載入。輸入 HB 打開面板。（新增：系統櫃拆圖）")
 (princ)
