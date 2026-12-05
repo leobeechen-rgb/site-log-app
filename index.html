@@ -14514,6 +14514,17 @@ const HB_LIB_CSS=`
         .wbk .wbc-filter{order:2}.hb-wb.wbk .wbc-cfbtn{order:3}.wbk-toggle{order:4}.hb-wb.wbk .wbc-hublink{order:5}.hb-wb.wbk .wbc-add{order:6;margin-left:auto}
         .wbk-day b{flex:none}
       }
+      /* 開著案件（管理分頁）時容器查詢被關掉，改用螢幕寬度判斷，否則手機上今日待辦會擠在左半邊 */
+      @media(max-width:1080px){
+        .wbk:has(.wbk-manage) .wbk-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+        .wbk:has(.wbk-manage) .wbk-col{padding-left:12px;padding-right:12px}
+      }
+      @media(max-width:680px){
+        .wbk:has(.wbk-manage) .wbk-cols{grid-template-columns:minmax(0,1fr)}
+        .wbk:has(.wbk-manage) .wbk-col,.wbk:has(.wbk-manage) .wbk-col:first-child,.wbk:has(.wbk-manage) .wbk-col:last-child,.wbk:has(.wbk-manage) .wbk-col:nth-child(2),.wbk:has(.wbk-manage) .wbk-col:nth-child(3){padding:10px 2px 0;border-left:0;margin-top:0}
+        .wbk:has(.wbk-manage) .wbk-col+.wbk-col{border-top:1px solid var(--wb-line)}
+        .wbk:has(.wbk-manage) .wbk-colbody{min-height:0}
+      }
       @container wbk (max-width:600px){
         .wbk-cols{grid-template-columns:minmax(0,1fr)}
         .wbk-col,.wbk-col:first-child,.wbk-col:last-child,.wbk-col:nth-child(3),.wbk-col:nth-child(2){padding:10px 2px 0;border-left:0;margin-top:0}
