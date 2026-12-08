@@ -18170,7 +18170,7 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
           h('span',{className:'wbk-casehint'},'在上方選擇案件，即可在此操作'),
           h('span',{className:'wbc-grow'}),
           h(HbCaseAvatar,{key:'avb'+pv,project:pvP,editable:true,size:0,className:'wbk-caseav-btn',buttonLabel:'製作圓形貼',buttonClass:'wbk-caseedit'}),
-          h('button',{type:'button',className:'wbk-caseedit',onClick:()=>setCaseMeta(true),title:'案件狀態、預計完工、客戶資料、LINE 群組'},'編輯專案'),
+          h('button',{type:'button',className:'wbk-caseedit',onClick:()=>window.dispatchEvent(new CustomEvent('hb-owner-preview',{detail:pvP.id})),title:'用業主看到的畫面打開這個案件（只能看，不會送出資料）'},'業主畫面預覽'),h('button',{type:'button',className:'wbk-caseedit',onClick:()=>setCaseMeta(true),title:'案件狀態、預計完工、客戶資料、LINE 群組'},'編輯專案'),
           caseMeta&&typeof HbProjectMetaModal==='function'&&HB_portal(h('div',{className:'wbk-metawrap'},h(HbProjectMetaModal,{project:pvP,onCancel:()=>setCaseMeta(false),onSave:mv=>{try{window.HB_projOps&&window.HB_projOps.update(pvP.id,mv)}catch(e){}setCaseMeta(false);caseSay('專案已更新')}}))),
           h('button',{type:'button',className:'wbk-casefold'+(caseFold?' is-fold':''),'aria-expanded':!caseFold,onClick:()=>setCaseFold(!caseFold)},caseFold?'展開':'收合',HB_wbIcon('caret',14))),
         !caseFold&&h('nav',{className:'wbk-casetabs',role:'tablist','aria-label':pvName+' 功能'},CASE_TABS.map(([k,zh])=>h('button',{key:k,type:'button',role:'tab','aria-selected':pvTab===k,className:pvTab===k?'on':'',onClick:()=>setPvTab(k)},zh,
