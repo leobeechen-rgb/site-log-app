@@ -21073,7 +21073,7 @@ function HbOwnerMagazine({project,stage,albums,photos,materials,appliances,files
   var albumOf=function(p){var a=(albums||[]).find(function(x){return x.id===p.albumId});return a?a.name:""};
   var openPh=function(p){var i=ph.indexOf(p);setView({list:ph,i:i<0?0:i})};
   var cap=function(p){return[Tl(p.uploadedAt),albumOf(p),p.note].filter(Boolean)};
-  var rest=ph.filter(function(p){return!cover||p.id!==cover.id}).slice(0,3);
+  var rest=ph.slice(0,3);
   var fig=function(p,key){return C("figure",{key:key||p.id,className:"hb-mag-ph"},
     C("button",{type:"button",onClick:function(){openPh(p)},"aria-label":"放大照片 "+(albumOf(p)||"")},C("img",{src:p.url,alt:p.note||albumOf(p)||"施工照片",loading:"lazy",decoding:"async"})),
     C("figcaption",null,C("b",null,Tl(p.uploadedAt)),[albumOf(p),p.note].filter(Boolean).join("　")))};
@@ -21090,13 +21090,7 @@ function HbOwnerMagazine({project,stage,albums,photos,materials,appliances,files
 
   return C(u.default.Fragment,null,
     C("div",{className:"hb-mag-wrap"},
-      cover?C("figure",{className:"hb-mag-in",style:{margin:0}},
-        C("button",{type:"button",onClick:function(){openPh(cover)},"aria-label":"放大主照片",style:{display:"block",width:"100%",padding:0,border:0,background:"none"}},
-          C("img",{className:"hb-mag-hero",src:cover.url,alt:cover.note||albumOf(cover)||"本週施工照片",decoding:"async"})),
-        C("figcaption",{className:"hb-mag-cap"},
-          C("div",null,cap(cover).map(function(t,i){return C("span",{key:i},t)})),
-          C("button",{type:"button",className:"hb-mag-link",onClick:function(){cover.albumId?onAlbum(cover.albumId):onGo("photos")}},"看本週全部照片 →")))
-      :C("div",{className:"hb-mag-hero",style:{display:"flex",alignItems:"center",justifyContent:"center",cursor:"default",color:HB_MAG.soft,letterSpacing:".2em",fontSize:14}},"施工照片上傳後會出現在這裡"),
+      /* 2026-12-08：頁首不放主照片（使用者決定），照片集中在 01 章節 */
       J.note?C("div",{className:"hb-mag-note hb-mag-in"},
         C("p",null,"「"+J.note+"」"),
         C("small",null,"— 設計師 陳奕菁"+(J.note_at?"　"+String(J.note_at).replace(/-/g,"."):""))):null,
