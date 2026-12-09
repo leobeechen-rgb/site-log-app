@@ -125,6 +125,17 @@ table.t td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ph img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border:1px solid var(--line);max-width:100%}
 .ph .cap{font-size:9pt;margin-top:4px;display:flex;gap:6px}
 .ph .cap b{color:var(--brick);font-family:var(--f-latin);font-size:11pt;font-weight:500}
+/* 缺失改善紀錄 */
+.df-sum{display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:10px}
+.df-sum div{flex:1;padding:6px 10px;border-left:1px solid var(--line)}.df-sum div:first-child{border-left:0}
+.df-sum b{display:block;font-family:var(--f-latin);font-size:18pt;line-height:1.05;font-weight:500}.df-sum span{font-size:8.5pt;color:var(--ink-2)}
+.df-it{break-inside:avoid;border-bottom:1px solid var(--line);padding:8px 0 9px}
+.df-hd{display:flex;align-items:baseline;gap:10px}.df-hd .no{font-family:var(--f-latin);font-size:13pt;color:var(--brick);min-width:22px}
+.df-hd .loc{font:700 11pt var(--f-display);letter-spacing:.05em;flex:1}.df-hd .st{font-size:8.5pt;white-space:nowrap;letter-spacing:.06em}
+.df-hd .st.ok{color:var(--green)}.df-hd .st.wait{color:var(--brick)}
+.df-ds{margin:1px 0 0 32px;font-size:9.8pt}.df-mt{margin-left:32px;font-size:8.3pt;color:var(--ink-2)}
+.df-pics{display:flex;gap:6px;margin:6px 0 0 32px}.df-pics figure{margin:0;width:34mm}
+.df-pics img{display:block;width:34mm;height:25mm;object-fit:cover;border:1px solid var(--line)}.df-pics figcaption{font-size:7.5pt;color:var(--ink-2)}
 .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .contact{border:1px solid var(--line);padding:8px 10px;font-size:9.5pt}
 .contact .who{font-weight:700}
@@ -354,7 +365,10 @@ function renderPanel(){
     drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");addPhotos(e.dataTransfer.files);};
   }
   if(tab==="contact"){
-    P.innerHTML=`<div class="sec-title">保固說明</div>${f("保固條款（一行一條）","warranty.general",{area:1})}
+    P.innerHTML=`<div class="sec-title">缺失改善紀錄</div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:4px"><input type="checkbox" id="dfShow" ${S.hideDefects?"":"checked"} style="width:auto"> 手冊放入「缺失改善紀錄」頁</label>
+      <p class="hint" style="margin:0 0 6px">${PROJECT?`目前工地紀錄本有 ${DEFECTS.length} 筆缺失（已完成 ${DEFECTS.filter(d=>d.completed).length}）。在工地紀錄本更新後，按上方「從工地紀錄本帶入」重新整理。`:"選擇案件後，會自動帶入工地紀錄本的缺失紀錄。"}</p>
+      <div class="sec-title">保固說明</div>${f("保固條款（一行一條）","warranty.general",{area:1})}
       ${f("報修流程（一行一步）","warranty.howto",{area:1})}
       <div class="sec-title">師傅／廠商聯絡</div>`+
       S.contacts.map((c,i)=>`<div class="row" data-i="${i}">
@@ -382,7 +396,7 @@ P.addEventListener("input",e=>{
   if(t.dataset.p==="info.handover" && tab==="mat") renderPanel();
   save(); renderPages();
 });
-P.addEventListener("change",e=>{ if(e.target.dataset.m==="cat"||e.target.dataset.m==="years"){ P.dispatchEvent(new Event("input")); } });
+P.addEventListener("change",e=>{ if(e.target.id==="dfShow"){ S.hideDefects=!e.target.checked; save(); renderPages(); return; } if(e.target.dataset.m==="cat"||e.target.dataset.m==="years"){ P.dispatchEvent(new Event("input")); } });
 P.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
   if(b.id==="addMat"){ const last=S.materials.at(-1); S.materials.push({zone:last?.zone||"",cat:"其他",item:"",brand:"",spec:"",vendor:"",years:1}); }
@@ -472,6 +486,21 @@ function renderPages(){
       <div class="photos">${ch.map((p,j)=>`<figure class="ph" style="margin:0"><img src="${p.src}" alt="${esc(p.title)}">
         <figcaption class="cap"><b>${String(k*4+j+1).padStart(2,"0")}</b><span><strong>${esc(p.title)}</strong><br>${esc(p.note)}</span></figcaption></figure>`).join("")}</div>
       ${foot("")}</section>`));
+  }
+
+  // 缺失改善紀錄（工地紀錄本的缺失與改善後照片）
+  if(DEFECTS.length&&!S.hideDefects){
+    const dt=v=>v?fmt(String(v).slice(0,10)):"";
+    const done=DEFECTS.filter(d=>d.completed).length;
+    const items=DEFECTS.map((d,i)=>{const pics=(d.photo?[[d.photo,"回報照片"]]:[]).concat(d.proof.slice(0,3).map(u=>[u,"改善後"]));
+      return `<div class="df-it"><div class="df-hd"><span class="no">${String(i+1).padStart(2,"0")}</span><span class="loc">${esc(d.location||"未標示位置")}</span><span class="st ${d.completed?"ok":"wait"}">${d.completed?"已完成"+(d.completedAt?" "+dt(d.completedAt):""):"處理中"}</span></div>
+        <div class="df-ds">${esc(d.description)}</div><div class="df-mt">${d.createdBy==="owner"?"業主回報":"公司紀錄"}　${dt(d.createdAt)}</div>
+        ${pics.length?`<div class="df-pics">${pics.map(x=>`<figure><img src="${esc(x[0])}" alt="${x[1]}"><figcaption>${x[1]}</figcaption></figure>`).join("")}</div>`:""}</div>`;});
+    const per=d=>(d.photo||d.proof.length)?2:1; let pg=[],cur=[],w=0;
+    items.forEach((h,i)=>{const c=per(DEFECTS[i]); if(w+c>(pg.length?8:7)&&cur.length){pg.push(cur);cur=[];w=0;} cur.push(h); w+=c;}); if(cur.length) pg.push(cur);
+    pg.forEach((ch,k)=>pages.push(`<section class="page">${head("缺失改善紀錄","Points à corriger")}
+      ${k===0?`<p class="lead">施工期間回報的缺失與處理結果，附改善前後照片。</p><div class="df-sum"><div><b>${DEFECTS.length}</b><span>總項目</span></div><div><b style="color:var(--green)">${done}</b><span>已完成</span></div><div><b style="color:var(--brick)">${DEFECTS.length-done}</b><span>處理中</span></div></div>`:""}
+      ${ch.join("")}${foot("")}</section>`));
   }
 
   // 保固一覽＋報修
@@ -629,6 +658,7 @@ async function openCase(id,localData){
     savedMark(fromCloud?"已從雲端載入":"已載入");
     if(CLOUD&&!fromCloud) cloudSave(); // 本機較新：補存一份到雲端
   } else if(id){ await syncFromSite(true); }
+  if(use) loadDefects();
   markSaved();
 }
 async function markSaved(){
@@ -665,6 +695,21 @@ async function switchProject(id){
   if(id) await openCase(id,d);
 }
 
+/* 缺失改善紀錄：每次打開案件或按「從工地紀錄本帶入」時，從工地紀錄本讀最新狀態（不存進手冊資料） */
+let DEFECTS=[];
+async function loadDefects(){
+  DEFECTS=[]; if(!SB||!PROJECT) return;
+  try{
+    const [d,c]=await Promise.all([SB.from("sitelog_defects").select("*").eq("project_id",PROJECT).order("created_at"),
+      SB.from("sitelog_defect_comments").select("defect_id,message,created_at").eq("project_id",PROJECT).order("created_at")]);
+    if(d.error) return;
+    const ph=m=>String(m||"").split("\n").map(L=>(L.trim().match(/^\[\[photo:(https?:\/\/[^\]\s]+)\]\]$/)||[])[1]).filter(Boolean);
+    DEFECTS=(d.data||[]).map(x=>({location:x.location||"",description:x.description||"",completed:!!x.completed,completedAt:x.completed_at,createdBy:x.created_by,createdAt:x.created_at,photo:x.photo_url,
+      proof:(c.data||[]).filter(k=>k.defect_id===x.id).flatMap(k=>ph(k.message))}))
+      .sort((a,b)=>(a.completed-b.completed)||(new Date(a.createdAt)-new Date(b.createdAt)));
+  }catch(e){}
+  renderPages();
+}
 async function syncFromSite(first){
   if(!SB||!PROJECT) return;
   const btn=document.getElementById("btnSync"); btn.disabled=true; btn.textContent="帶入中…";
@@ -694,7 +739,7 @@ async function syncFromSite(first){
     let cAdded=0;
     const roles=new Set(S.contacts.map(c=>c.role+"|"+c.name));
     (jb.data||[]).filter(j=>j.status!=="cancelled"&&j.trade).forEach(j=>{ const k=j.trade+"|"+(j.crew_name||""); if(roles.has(k)) return; roles.add(k); S.contacts.push({role:j.trade,name:j.crew_name||"",phone:"",note:""}); cAdded++; });
-    save(); renderPanel(); renderPages();
+    await loadDefects(); save(); renderPanel(); renderPages();
     toast(first?`已帶入「${pr.name||"案件"}」：材料 ${added} 筆、工班 ${cAdded} 位`:`已更新：新增材料 ${added} 筆、工班 ${cAdded} 位`);
   }catch(e){ toast("帶入失敗："+(e.message||e)); }
   btn.disabled=false; btn.textContent="從工地紀錄本帶入";
