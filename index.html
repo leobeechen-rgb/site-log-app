@@ -15614,6 +15614,15 @@ const HB_ALBUM_CARD_CSS=`.hbac-grid{display:grid;grid-template-columns:repeat(au
 .hbac-act button{height:24px;padding:0 8px;border:1px solid #D9CFBD;border-radius:999px;background:#fff;font:inherit;font-size:12px;color:#3C362F;cursor:pointer;white-space:nowrap}
 .hbac-act button:hover{border-color:#2E4A3C;color:#2E4A3C}
 .hbac-act .sp{flex:1 1 100%;height:0}.hbac-act .danger:hover{border-color:#B4573A;color:#B4573A}
+/* 2026-12-09：相簿卡片按鈕改成文字列（不再是橢圓膠囊），手機一樣 */
+.hbac-act{gap:0!important;padding:4px 10px 6px!important;align-items:center}
+.hbac-act button{height:auto!important;min-height:40px!important;min-width:0!important;padding:0 10px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;font-size:13px!important;letter-spacing:.06em;color:#2A2622!important;line-height:1.2}
+.hbac-act button:first-child,.hbac-act .sp+button{padding-left:0!important}
+.hbac-act button+button{border-left:1px solid #E3DACB!important}
+.hbac-act button:hover,.hbac-act button:focus-visible{color:#2E4A3C!important;text-decoration:underline;text-underline-offset:4px}
+.hbac-act .danger{color:#B4573A!important}
+.hbac-act .sp{flex:1 1 100%;height:0;border-top:1px solid #EFE8DB}
+.hbac-pill{border-radius:2px!important;padding:1px 7px!important;letter-spacing:.04em}
 .hbac-back{border:0;background:none;font:inherit;font-size:14px;color:#2E4A3C;cursor:pointer;padding:0 0 12px;display:inline-flex;gap:6px;align-items:center}
 .hbac-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid #D9CFBD}
 .hbac-title h4{margin:0;font:500 19px 'Noto Serif TC',serif;letter-spacing:.05em;color:#1C1B18}.hbac-title small{font-size:12px;color:#8b8277}.hbac-title .sp{flex:1}
