@@ -1269,7 +1269,7 @@ function sheetTitle(sh){const c=cabOfSheet(sh),w=woodOfSheet(sh);return sh.title
 /* ================= projects & sample ================= */
 function newProject(name){
  const p={v:1,id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nid:1,created:Date.now(),
-  info:{name:name||'新案件',client:'',address:'',designer:'陳奕菁',date:today()},
+  info:{name:name||'新案件',client:'',address:'',designer:'陳奕蒨',date:today()},
   walls:[],opens:[],rooms:[],syms:[],lines:[],dims:[],texts:[],cabs:[],woods:[],czones:[],bg:null,prefs:{loss:10,symK:1.5,dimH:3.2,noFrameV:1},
   sheets:['floor','ceil','light','elec'].map(k=>({id:k,kind:k,scale:50,ox:-1100,oy:-700,frame:false,legend:true,showH:true,code:SHEETKIND[k].code+'-01'}))};
  return p;

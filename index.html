@@ -16543,7 +16543,7 @@ function HbDrawingUploadDialog({files,folderName,folderDrawings,categories,force
         C("div",{style:{fontSize:12,color:"#6F675B",lineHeight:1.7}},"同圖號或同圖名的圖面會自動建成新版本，不會重複出現。檔名建議用「圖號 圖名」，例如「A-01 平面配置圖.pdf」。"),
         C("div",{style:{marginTop:12}},
           C("label",{style:lab},"上傳者 *"),
-          C("input",{value:uploader,onChange:e=>setUploader(e.target.value),placeholder:"例：陳奕菁",style:{...field,borderColor:tried&&!uploader.trim()?"#8b1220":"rgba(57,51,47,.2)"}})),
+          C("input",{value:uploader,onChange:e=>setUploader(e.target.value),placeholder:"例：陳奕蒨",style:{...field,borderColor:tried&&!uploader.trim()?"#8b1220":"rgba(57,51,47,.2)"}})),
         C("datalist",{id:"hb-du-cats"},categories.map(c=>C("option",{key:c,value:c}))),
         rows.map(r=>{
           let isNew=r.target==="new",nextNo=nextNoOf(r),err=tried&&rowError(r);
@@ -19788,7 +19788,7 @@ async function HB_printDefectReport(project,defects,notify){
   '<div class="meta"><span><b>案件</b>'+esc(project.name)+'</span>'+(project.address?'<span><b>地址</b>'+esc(project.address)+'</span>':"")+'</div>'+
   '<div class="sum"><div><b>'+list.length+'</b><span>總項目</span></div><div class="g"><b>'+done+'</b><span>已完成</span></div><div class="r"><b>'+open+'</b><span>處理中</span></div></div>'+
   (items||'<div class="empty">目前沒有缺失紀錄</div>')+
-  '<div class="sign"><div>業主確認</div><div>設計師　陳奕菁</div></div><div class="foot">赫柏空間設計　嘉義市西區新民路168號</div></div></body></html>';
+  '<div class="sign"><div>業主確認</div><div>設計師　陳奕蒨</div></div><div class="foot">赫柏空間設計　嘉義市西區新民路168號</div></div></body></html>';
   w.document.open();w.document.write(html);w.document.close();
 }
 function SSOEntry(){
@@ -20358,7 +20358,7 @@ function HbMeetings({projectId:pid,readOnly:ro,notify:nf}){
         u.default.createElement("input",{value:form.attendees_owner,onChange:e=>setForm(f=>({...f,attendees_owner:e.target.value})),placeholder:"例：柯先生、柯太太",style:fld})),
       u.default.createElement("div",{style:{flex:"1 1 150px"}},
         u.default.createElement("label",{style:lab},"我方出席"),
-        u.default.createElement("input",{value:form.attendees_us,onChange:e=>setForm(f=>({...f,attendees_us:e.target.value})),placeholder:"例：陳奕菁",style:fld}))
+        u.default.createElement("input",{value:form.attendees_us,onChange:e=>setForm(f=>({...f,attendees_us:e.target.value})),placeholder:"例：陳奕蒨",style:fld}))
     ),
 
     u.default.createElement("div",{style:{marginBottom:14}},
@@ -21163,7 +21163,7 @@ function HbOwnerMagazine({project,stage,albums,photos,materials,appliances,files
       /* 2026-12-08：頁首不放主照片（使用者決定），照片集中在 01 章節 */
       J.note?C("div",{className:"hb-mag-note hb-mag-in"},
         C("p",null,"「"+J.note+"」"),
-        C("small",null,"— 設計師 陳奕菁"+(J.note_at?"　"+String(J.note_at).replace(/-/g,"."):""))):null,
+        C("small",null,"— 設計師 陳奕蒨"+(J.note_at?"　"+String(J.note_at).replace(/-/g,"."):""))):null,
 
       C(HbOwnerMagChapter,{ch:ch("photos"),more:ph.length?"全部相簿":null,onMore:function(){onGo("photos")}},
         rest.length===0?HB_magEmpty("目前還沒有其他照片")
