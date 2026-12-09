@@ -14328,6 +14328,19 @@ const HB_LIB_CSS=`
 .hbcp-brk{order:3;flex:0 0 100%;height:0}
 .hbcp-bar .hbcp-sm{order:4;height:32px;padding:0 14px;font-size:13px}
 .hbcp-bar .hbcp-dl{margin-left:6px}
+/* 2026-12-09：手機版照片工具列排成兩欄等寬（相簿選單｜新增相簿、下載｜LINE、全部給業主看｜全部僅公司） */
+@media (max-width:640px){
+.hbcp-bar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;align-items:center}
+.hbcp-bar h4{grid-column:1/-1;order:0;font-size:17px}
+.hbcp-bar .hbcp-brk{display:none}
+.hbcp-bar .hbcp-sel{order:1;margin:0!important}.hbcp-bar .hbcp-sel select{width:100%;height:44px}
+.hbcp-bar .hbcp-newalb{order:2}
+.hbcp-bar .hbcp-dl{order:3}.hbcp-bar .hbcp-line{order:4}
+.hbcp-bar .hbcp-sm:not(.hbcp-line):not(.hbcp-dl){order:5}
+.hbcp-bar>button{width:100%;height:44px!important;min-height:44px;margin:0!important;padding:0 6px!important;font-size:14px!important;white-space:nowrap;display:flex;align-items:center;justify-content:center}
+}
+/* 觸控裝置點過之後不要殘留 hover 顏色 */
+@media (hover:none){.hbac-act button:hover{color:#2A2622!important;text-decoration:none}.hbac-act .danger:hover{color:#B4573A!important}}
 .wbk .wbk-casebody.wbk-pph.is-photos{overflow:visible!important;max-height:none!important;overscroll-behavior:auto!important}
 
 .hbcp-flow{display:grid;gap:22px}.hbcp-sec{content-visibility:auto;contain-intrinsic-size:auto 260px}.hbcp-tg{flex:none;width:auto!important;min-width:0!important;height:28px!important;min-height:0!important;padding:0 10px!important;border:1px solid #D9CFBD!important;border-radius:999px!important;background:#fff!important;font:inherit;font-size:12px!important;line-height:1;white-space:nowrap!important;writing-mode:horizontal-tb!important;color:#3C362F!important;cursor:pointer}.hbcp-tg:hover{border-color:#2E4A3C!important;color:#2E4A3C!important}.hbcp-sechead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid #D9CFBD}.hbcp-sechead b{font:500 16px 'Noto Serif TC',serif;color:#1C1B18;letter-spacing:.04em}.hbcp-sechead small{font-size:12px;color:#8b8277}
