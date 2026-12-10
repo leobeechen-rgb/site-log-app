@@ -19188,7 +19188,16 @@ function HbSurveyHub({onBack,notify,projects,onProjectCreated}){
    =================================================================== */
 var HB_CO_KINDS=[["add","追加"],["deduct","減帳"]];
 function HB_coUid(){return Math.random().toString(36).slice(2,10)}
-function HB_coNewItem(){return{id:HB_coUid(),kind:"add",name:"",spec:"",unit:"式",qty:"1",price:"",note:""}}
+function HB_coNewItem(){return{id:HB_coUid(),kind:"add",name:"",spec:"",unit:"式",qty:"1",price:"",cost:"",note:""}}
+/* 2026-12-10：追加減單成本（只在公司端顯示，不印在單據上）。成本＝成本單價×數量；減帳項目的成本視為省下的成本 */
+function HB_coCost(v){
+  var items=(v&&v.items)||[];
+  var has=items.some(function(x){return String(x.cost||"").trim()!==""});
+  var cost=items.reduce(function(n,x){var c=HB_num(x.qty)*HB_num(x.cost);return n+(x.kind==="deduct"?-c:c)},0);
+  var amount=HB_coTotals(v).amount;
+  var profit=amount-cost;
+  return{has:has,cost:cost,profit:profit,rate:amount?Math.round(profit/Math.abs(amount)*1000)/10:0};
+}
 function HB_coItemAmount(it){
   var v=HB_num(it&&it.qty)*HB_num(it&&it.price);
   return (it&&it.kind==="deduct")?-v:v;
@@ -19341,6 +19350,10 @@ function HbChangeOrderForm({initial,projects,notify,onCancel,onSaved}){
   let[busy,setBusy]=(0,u.useState)(!1);
   let[signing,setSigning]=(0,u.useState)(!1);
   let[sug,setSug]=(0,u.useState)(null);
+  let[showCost,setShowCost]=(0,u.useState)(()=>{try{return localStorage.getItem("hb-co-showcost")==="1"}catch(e){return!1}});
+  let toggleCost=()=>setShowCost(x=>{let n=!x;try{localStorage.setItem("hb-co-showcost",n?"1":"0")}catch(e){}return n});
+  let[costBusy,setCostBusy]=(0,u.useState)(!1);
+  let saveCost=async()=>{if(!v.id)return;setCostBusy(!0);let r=await q.from("sitelog_change_orders").update({items:v.items,updated_at:new Date().toISOString()}).eq("id",v.id).select().single();setCostBusy(!1);if(r.error){notify("成本儲存失敗："+r.error.message);return}let row=HB_coMap(r.data);setV(p=>({...p,...row}));onSaved(row);notify("成本已儲存")};
   (0,u.useEffect)(()=>{HB_pbLoad(!1).catch(()=>{})},[]);
 
   let locked=v.status==="signed";
@@ -19439,7 +19452,11 @@ function HbChangeOrderForm({initial,projects,notify,onCancel,onSaved}){
         placeholder:"例：業主現場提出，原設計未含",style:{...fs,resize:"vertical",lineHeight:1.6}}),
 
       h("div",{style:{borderTop:`1px solid ${s.line}`,paddingTop:14,marginBottom:6}},
-        h("div",{style:{fontSize:13,color:s.oceanDark,marginBottom:10}},"變更項目")),
+        h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,gap:10}},
+          h("div",{style:{fontSize:13,color:s.oceanDark}},"變更項目"),
+          h("button",{type:"button",onClick:toggleCost,"aria-pressed":showCost,title:"成本只在公司端顯示，不會印在單據上",
+            style:{border:"none",background:"none",color:showCost?s.oceanDark:s.inkSoft,cursor:"pointer",fontSize:12,display:"flex",alignItems:"center",gap:5,padding:"4px 0",fontFamily:"inherit"}},
+            h(E,{name:"eye",size:14}),showCost?"隱藏成本":"顯示成本"))),
 
       v.items.map((it,idx)=>{
         let amt=HB_coItemAmount(it),ded=it.kind==="deduct";
@@ -19465,6 +19482,12 @@ function HbChangeOrderForm({initial,projects,notify,onCancel,onSaved}){
           h("div",{style:{display:"flex",gap:7,marginBottom:7}},
             h("input",{value:it.qty,disabled:locked,inputMode:"decimal",onChange:e=>setItem(it.id,"qty",e.target.value),placeholder:"數量",style:{...cell,flex:1,textAlign:"right"}}),
             h("input",{value:it.price,disabled:locked,inputMode:"decimal",onChange:e=>setItem(it.id,"price",e.target.value),placeholder:"單價",style:{...cell,flex:2,textAlign:"right"}})),
+          showCost?(()=>{let q1=HB_num(it.qty),pr=HB_num(it.price),co=HB_num(it.cost),hasC=String(it.cost||"").trim()!=="",gp=(pr-co)*q1,gr=pr?Math.round((pr-co)/pr*1000)/10:0;
+            return h("div",{style:{display:"flex",gap:7,marginBottom:7,alignItems:"center",background:"rgba(180,87,58,0.06)",border:"1px dashed rgba(180,87,58,0.35)",borderRadius:6,padding:"6px 8px"}},
+              h("span",{style:{fontSize:12,color:s.inkSoft,whiteSpace:"nowrap"}},"成本單價"),
+              h("input",{value:it.cost||"",inputMode:"decimal",onChange:e=>setItem(it.id,"cost",e.target.value),placeholder:"僅公司看",style:{...cell,flex:1,textAlign:"right",background:"#fff"}}),
+              h("span",{style:{fontSize:12,whiteSpace:"nowrap",color:hasC?(gp<0?s.danger:s.oceanDark):s.inkSoft,minWidth:110,textAlign:"right"}},
+                hasC?(ded?"省下成本 ":"毛利 ")+HB_money(Math.abs(co*q1))+(ded?"":"｜"+(gp<0?"-":"")+HB_money(Math.abs(gp))+"（"+gr+"%）"):"未填成本"))})():null,
           h("input",{value:it.note,disabled:locked,onChange:e=>setItem(it.id,"note",e.target.value),placeholder:"備註（選填）",style:cell})
         );
       }),
@@ -19483,7 +19506,8 @@ function HbChangeOrderForm({initial,projects,notify,onCancel,onSaved}){
          ["本次變更小計",(T.amount<0?"-":"")+HB_money(Math.abs(T.amount)),s.ink],
          T.rate?["營業稅 "+T.rate+"%",(T.tax<0?"-":"")+HB_money(Math.abs(T.tax)),s.inkSoft]:null,
          ["本次變更總額","NT$ "+(T.total<0?"-":"")+HB_money(Math.abs(T.total)),s.oceanDark],
-         T.base?["變更後合約總額","NT$ "+HB_money(T.after),s.tree]:null
+         T.base?["變更後合約總額","NT$ "+HB_money(T.after),s.tree]:null,
+         ...(showCost?(()=>{let K=HB_coCost(v);return K.has?[["成本合計（僅公司）",(K.cost<0?"-":"")+HB_money(Math.abs(K.cost)),s.inkSoft],["毛利（未稅）",(K.profit<0?"-":"")+HB_money(Math.abs(K.profit))+"　"+K.rate+"%",K.profit<0?s.danger:s.oceanDark]]:[["成本","尚未填寫",s.inkSoft]]})():[])
         ].filter(Boolean).map(([k,val,col],i)=>h("div",{key:k,style:{display:"flex",justifyContent:"space-between",alignItems:"baseline",padding:"3px 0"}},
           h("span",{style:{fontSize:12,color:s.inkSoft}},k),
           h("span",{style:{fontSize:k.indexOf("總額")>=0?15:13,color:col,whiteSpace:"nowrap"}},val)))),
@@ -19502,6 +19526,7 @@ function HbChangeOrderForm({initial,projects,notify,onCancel,onSaved}){
           style:{flex:"1 1 120px",border:`1px solid ${s.ocean}`,background:"none",color:s.oceanDark,borderRadius:8,padding:"12px 0",fontSize:14,cursor:"pointer",fontFamily:"inherit"}},busy?"儲存中…":"暫存草稿"),
         locked?null:h("button",{onClick:()=>setSigning(!0),disabled:busy,
           className:"hb-cta"},"業主簽認"),
+        locked&&showCost&&v.id?h("button",{onClick:saveCost,disabled:costBusy,style:{flex:"1 1 110px",border:`1px solid ${s.ocean}`,background:"none",color:s.oceanDark,borderRadius:8,padding:"12px 0",fontSize:14,cursor:"pointer",fontFamily:"inherit"}},costBusy?"儲存中…":"儲存成本"):null,
         h("button",{onClick:()=>{if(!HB_openChangeOrderPrint(v,projName(v.projectId)))notify("請允許彈出視窗")},
           style:{flex:"1 1 110px",border:`1px solid ${s.line}`,background:"none",color:s.oceanDark,borderRadius:8,padding:"12px 0",fontSize:14,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6,fontFamily:"inherit"}},h(E,{name:"printer",size:14}),"列印／PDF")),
 
