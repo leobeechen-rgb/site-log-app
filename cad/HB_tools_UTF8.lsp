@@ -14,6 +14,10 @@
 ;;;    7. 門片開門線        點門片框內部，自動畫開門虛線（左開／右開／對開／上掀／下掀）
 ;;;    8. 抽屜＋斜把        點抽屜面板內部，標「抽屜」＋箭頭指向斜把那一邊
 ;;;    9. 燈具迴路          開關和燈標同一個字母＋弧線，可單看一個迴路、自動出迴路表
+;;;   10. 填材質            選材質（WD01 柚木木皮…）→ 點區域內部填充，材質代碼記在填充上
+;;;   11. 材質自動標注      框選整張立面 → 每種材質自動拉引線標「代碼 名稱」
+;;;   12. 立面框架          點房間內部 → 每面牆自動出立面框架（尺寸、高程、索引）
+;;;   13. 圖庫管理器        家具／門窗／立面圖塊，分類挑選後放置
 ;;;
 ;;;  安裝：APPLOAD → 啟動組（Startup Suite）→ 加入這個檔案
 ;;; ==========================================================
@@ -310,10 +314,11 @@
              (vlax-release-object dbx))))))))
 
 ;;; 把圖塊定義從圖塊庫複製進目前的圖
-(defun hb:import-block (name / doc dbx blk arr ok)
+(defun hb:import-block (name) (hb:import-from (hb:lib) name))
+(defun hb:import-from (path name / doc dbx blk arr ok)
   (setq doc (vla-get-ActiveDocument (vlax-get-acad-object)))
   (if (tblsearch "BLOCK" name) T
-    (if (setq dbx (hb:dbx-open (hb:lib)))
+    (if (setq dbx (hb:dbx-open path))
       (progn
         (setq blk (vl-catch-all-apply 'vla-item (list (vla-get-Blocks dbx) name)))
         (if (not (vl-catch-all-error-p blk))
@@ -2067,13 +2072,612 @@
 (defun c:HBLOOPTBL () (hb:loop-table))
 
 ;;; ==========================================================
+;;;  材質庫：從面板選材質 → 點區域內部填充（材質代碼記在填充上）
+;;;  材質表：內建一份；也可指定從「赫柏材質編號表」下載的 CSV（面板「材質表 CSV」）
+;;;  CSV 欄位順序：代碼, 類別, 材質名稱, 規格／說明, CAD 填充, …（第一列是標題）
+;;;  「CAD 填充」寫法：LINE 90°／ANSI31／AR-HBONE；加「密」= 比例 0.5；
+;;;  寫「不填充」的材質會填淡灰色底（不出圖），只是讓自動標注認得
+;;;  指令：HBMAT
+;;; ==========================================================
+;;;  代碼  類別  名稱  規格  填充樣式  角度  預設比例
+(setq hb:*mats-builtin* '(
+  ("WD01" "木皮" "柚木木皮" "實木貼皮，直紋" "LINE" 90 1.0)
+  ("WD02" "木皮" "白橡木木皮" "實木貼皮，直紋" "LINE" 90 1.0)
+  ("WD03" "木皮" "胡桃木木皮" "實木貼皮，直紋" "LINE" 90 1.0)
+  ("WD04" "木皮" "鐵刀木木皮" "實木貼皮，直紋" "LINE" 90 1.0)
+  ("WD05" "木作" "木作噴漆" "色號另註" nil 0 1.0)
+  ("LM01" "系統板" "系統板－白" "18mm" nil 0 1.0)
+  ("LM02" "系統板" "系統板－木紋" "18mm，色號另註" "LINE" 0 1.0)
+  ("LM03" "美耐板" "美耐板" "色號另註" "DOTS" 0 1.0)
+  ("FL01" "地板" "超耐磨木地板" "鋪設方向另註" "LINE" 0 1.0)
+  ("FL02" "地板" "SPC 石塑地板" "卡扣式" "LINE" 0 1.0)
+  ("FL03" "地板" "人字拼木地板" "" "AR-HBONE" 0 1.0)
+  ("ST01" "石材" "大理石" "品名另註" "AR-CONC" 0 1.0)
+  ("ST02" "石材" "岩板" "薄板，品名另註" "ANSI33" 0 1.0)
+  ("ST03" "石材" "人造石" "檯面" "AR-SAND" 0 1.0)
+  ("TL01" "磁磚" "地磚" "60×120" "NET" 0 1.0)
+  ("TL02" "磁磚" "壁磚" "30×60" "NET" 0 1.0)
+  ("TL03" "磁磚" "馬賽克磚" "" "SQUARE" 0 1.0)
+  ("PT01" "塗料" "乳膠漆－白" "" nil 0 1.0)
+  ("PT02" "塗料" "乳膠漆－色漆" "色號另註" nil 0 1.0)
+  ("PT03" "塗料" "特殊塗料" "礦物塗料等，品名另註" "AR-SAND" 0 1.0)
+  ("WP01" "壁紙" "素面壁紙" "" "DOTS" 0 1.0)
+  ("WP02" "壁紙" "花紋壁紙" "" nil 0 1.0)
+  ("FB01" "布料" "繃布" "" "CROSS" 0 1.0)
+  ("FB02" "布料" "窗簾布" "" nil 0 1.0)
+  ("GL01" "玻璃" "清玻璃" "5mm 強化" "ANSI31" 0 1.0)
+  ("GL02" "玻璃" "長虹玻璃" "" "LINE" 90 0.5)
+  ("GL03" "玻璃" "霧面玻璃" "" "DOTS" 0 1.0)
+  ("MR01" "鏡面" "明鏡" "5mm" "ANSI31" 0 1.0)
+  ("MR02" "鏡面" "茶鏡" "5mm" "ANSI31" 0 1.0)
+  ("MT01" "金屬" "不鏽鋼髮絲" "" "ANSI32" 0 1.0)
+  ("MT02" "金屬" "鍍鈦" "色號另註" "ANSI32" 0 1.0)
+  ("MT03" "金屬" "黑鐵烤漆" "" nil 0 1.0)
+))
+
+(defun hb:doc () (vla-get-ActiveDocument (vlax-get-acad-object)))
+(defun hb:sty () (if (tblsearch "STYLE" "赫柏-中文") "赫柏-中文" (getvar "TEXTSTYLE")))
+
+;;; ---------- 小工具：XData、圖層、畫圖 ----------
+(defun hb:xset (e app lst)
+  (regapp app)
+  (entmod (append (entget e) (list (list -3 (cons app (mapcar '(lambda (s) (cons 1000 s)) lst)))))))
+(defun hb:xget (e app / x)
+  (setq x (assoc -3 (entget e (list app))))
+  (if x (mapcar 'cdr (vl-remove-if-not '(lambda (p) (= (car p) 1000)) (cdr (cadr x))))))
+
+(defun hb:mklay (name col plot / l)
+  (if (not (tblsearch "LAYER" name))
+    (progn
+      (entmake (list '(0 . "LAYER") '(100 . "AcDbSymbolTableRecord") '(100 . "AcDbLayerTableRecord")
+                     (cons 2 name) '(70 . 0) (cons 62 col) '(6 . "Continuous")))
+      (if (not plot)
+        (progn
+          (setq l (vl-catch-all-apply 'vla-item (list (vla-get-Layers (hb:doc)) name)))
+          (if (not (vl-catch-all-error-p l)) (vla-put-Plottable l :vlax-false))))))
+  name)
+
+(defun hb:u (p) (trans (list (car p) (cadr p) 0.0) 0 1))
+(defun hb:p2 (p) (list (car p) (cadr p)))
+(defun hb:pt+ (p v k) (list (+ (car p) (* k (car v))) (+ (cadr p) (* k (cadr v)))))
+
+(defun hb:ln (a b lay)
+  (entmakex (list '(0 . "LINE") (cons 8 lay) (cons 10 a) (cons 11 b))))
+(defun hb:pl (pts lay closed)
+  (entmakex (append (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") (cons 8 lay) '(100 . "AcDbPolyline")
+                          (cons 90 (length pts)) (cons 70 (if closed 1 0)))
+                    (mapcar '(lambda (p) (cons 10 (hb:p2 p))) pts))))
+;;; 實心區塊（矩形或三角形）
+(defun hb:solid (p1 p2 p3 p4 lay)
+  (entmakex (list '(0 . "SOLID") (cons 8 lay) (cons 10 p1) (cons 11 p2) (cons 12 p3) (cons 13 p4))))
+(defun hb:rect-solid (x1 y1 x2 y2 lay)
+  (hb:solid (list x1 y1) (list x2 y1) (list x1 y2) (list x2 y2) lay))
+;;; 實心圓點（直徑 d）
+(defun hb:dot (p d lay)
+  (entmakex (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") (cons 8 lay) '(100 . "AcDbPolyline")
+                  '(90 . 2) '(70 . 1) (cons 43 (/ d 2.0))
+                  (cons 10 (list (- (car p) (/ d 4.0)) (cadr p))) '(42 . 1.0)
+                  (cons 10 (list (+ (car p) (/ d 4.0)) (cadr p))) '(42 . 1.0))))
+;;; 文字：just = "L" 靠左、"R" 靠右、"C" 置中（都是垂直置中）
+(defun hb:tx (p str h just lay)
+  (entmakex (list '(0 . "TEXT") (cons 8 lay) (cons 10 p) (cons 11 p) (cons 40 h) (cons 1 str)
+                  (cons 7 (hb:sty))
+                  (cons 72 (cond ((= just "R") 2) ((= just "C") 1) (T 0))) '(73 . 2))))
+
+;;; 字高：跟尺寸字一樣大（DIMTXT × DIMSCALE）；太小時用圖面大小估
+(defun hb:mat-th (size / s dt h)
+  (setq s (getvar "DIMSCALE") dt (getvar "DIMTXT"))
+  (setq h (if (and (> s 0) (> dt 0)) (* s dt) 0.0))
+  (if (and size (< h (/ size 45.0))) (setq h (/ size 45.0)))
+  (if (<= h 0.0) 10.0 h))
+
+;;; ---------- 材質表（內建 或 CSV） ----------
+(defun hb:matcsv () (hb:get "HB_MATCSV" ""))
+
+;;; 一行 CSV 拆欄（處理雙引號）
+(defun hb:csv-split (s / i n c q cur out)
+  (setq i 1 n (strlen s) cur "" q nil)
+  (while (<= i n)
+    (setq c (substr s i 1))
+    (cond
+      ((and (= c "\"") q (= (substr s (1+ i) 1) "\"")) (setq cur (strcat cur "\"") i (1+ i)))
+      ((= c "\"") (setq q (not q)))
+      ((and (= c ",") (not q)) (setq out (cons cur out) cur ""))
+      (T (setq cur (strcat cur c))))
+    (setq i (1+ i)))
+  (reverse (cons cur out)))
+
+(defun hb:trim (s) (if s (vl-string-trim " \t\r\n" s) ""))
+
+;;; 「LINE 90° 密」→ ("LINE" 90 0.5)；不填充 → (nil 0 1.0)
+(defun hb:fill-parse (s / toks i w pat ang dens)
+  (setq s (hb:trim s) ang 0 dens 1.0)
+  (if (or (= s "") (wcmatch s "不填充*,用圖塊*,自訂*,無*,-"))
+    (list nil 0 1.0)
+    (progn
+      (setq toks (vl-remove "" (hb:split s " ")))
+      (setq pat (strcase (car toks)))
+      (if (setq i (vl-string-search "（" pat)) (setq pat (substr pat 1 i)))
+      (if (setq i (vl-string-search "(" pat)) (setq pat (substr pat 1 i)))
+      (foreach w (cdr toks)
+        (cond ((wcmatch w "#*") (setq ang (atoi w)))
+              ((wcmatch w "*密*") (setq dens 0.5))
+              ((wcmatch w "*疏*") (setq dens 2.0))))
+      (list pat ang dens))))
+
+(defun hb:split (s d / i out)
+  (while (setq i (vl-string-search d s))
+    (setq out (cons (substr s 1 i) out) s (substr s (+ i 1 (strlen d)))))
+  (reverse (cons s out)))
+
+(defun hb:open-read (f / h)
+  (if (>= (atof (getvar "ACADVER")) 24.0)
+    (progn (setq h (vl-catch-all-apply 'open (list f "r" "utf8")))
+           (if (vl-catch-all-error-p h) (open f "r") h))
+    (open f "r")))
+
+(defun hb:mat-read-csv (f / h l row code out fl)
+  (if (and f (/= f "") (findfile f) (setq h (hb:open-read f)))
+    (progn
+      (while (setq l (read-line h))
+        (setq row (mapcar 'hb:trim (hb:csv-split l)))
+        (setq code (strcase (car row)))
+        ;; 標題列、空白列略過（代碼要是 2 個英文字＋數字，例如 WD01）
+        (if (and (>= (length row) 3) (wcmatch code "@@#*"))
+          (progn
+            (setq fl (hb:fill-parse (if (>= (length row) 5) (nth 4 row) "")))
+            (setq out (cons (list code (nth 1 row) (nth 2 row) (if (>= (length row) 4) (nth 3 row) "")
+                                  (car fl) (cadr fl) (caddr fl)) out)))))
+      (close h)
+      (reverse out))))
+
+(defun hb:mat-list (/ l)
+  (if (setq l (hb:mat-read-csv (hb:matcsv))) l hb:*mats-builtin*))
+
+(defun hb:mat-find (code) (assoc code (hb:mat-list)))
+
+(defun hb:mat-text (m) (strcat (car m) " " (nth 2 m)))
+
+(defun hb:mat-row (m)
+  (strcat (car m) "｜" (nth 1 m) "｜" (nth 2 m)
+          (if (and (nth 3 m) (/= (nth 3 m) "")) (strcat "（" (nth 3 m) "）") "")
+          "　→ " (if (nth 4 m) (strcat (nth 4 m) (if (/= (nth 5 m) 0) (strcat " " (itoa (nth 5 m)) "°") ""))
+                     "淡灰底（不出圖）")))
+
+(defun hb:set-matcsv (/ f l)
+  (setq f (getfiled "選材質表 CSV（從「赫柏材質編號表」下載）" (if (/= (hb:matcsv) "") (hb:matcsv) "") "csv" 0))
+  (cond
+    ((null f)
+     (if (and (/= (hb:matcsv) "") (= 6 (hb:yesno "要改回內建的材質表嗎？")))
+       (progn (setenv "HB_MATCSV" "") (hb:say "已改回內建材質表。"))))
+    ((setq l (hb:mat-read-csv f))
+     (setenv "HB_MATCSV" f)
+     (hb:say (strcat "材質表：" f "（" (itoa (length l)) " 種材質）")))
+    (T (alert "這個 CSV 讀不到材質。\n請確認第一欄是代碼（例如 WD01），第三欄是材質名稱。")))
+  (princ))
+
+;;; ---------- 選材質對話框 ----------
+(defun hb:mat-dialog (/ mats id r)
+  (setq mats (hb:mat-list) r 0)
+  (setq id (load_dialog (hb:write-dcl)))
+  (if (new_dialog "hb_mat" id)
+    (progn
+      (set_tile "src" (if (/= (hb:matcsv) "") (strcat "材質表：" (vl-filename-base (hb:matcsv)) ".csv")
+                          "材質表：內建（可在面板「材質表 CSV」換成你自己的）"))
+      (start_list "lst") (foreach m mats (add_list (hb:mat-row m))) (end_list)
+      (if (or (null hb:*last-mat*) (>= (atoi hb:*last-mat*) (length mats))) (setq hb:*last-mat* "0"))
+      (set_tile "lst" hb:*last-mat*)
+      (action_tile "lst" "(setq hb:*last-mat* $value) (if (= $reason 4) (done_dialog 1))")
+      (action_tile "accept" "(setq hb:*last-mat* (get_tile \"lst\")) (done_dialog 1)")
+      (action_tile "exist" "(setq hb:*last-mat* (get_tile \"lst\")) (done_dialog 2)")
+      (setq r (start_dialog))))
+  (unload_dialog id)
+  (if (and (member r '(1 2)) hb:*last-mat* (/= hb:*last-mat* ""))
+    (list r (nth (atoi hb:*last-mat*) mats))))
+
+(defun hb:mat-layer (m)
+  (if (nth 4 m)
+    (hb:mklay (strcat "HB-MAT-" (substr (car m) 1 2)) 8 T)
+    (hb:mklay "HB-MAT-標記" 254 nil)))
+
+(defun hb:mat-sc (m) (atof (hb:get (strcat "HB_MATSC_" (car m)) (rtos (nth 6 m) 2 4))))
+
+(defun hb:undo-start () (vla-StartUndoMark (hb:doc)) (setq hb:*undo-open* T))
+(defun hb:undo-end () (if hb:*undo-open* (progn (vla-EndUndoMark (hb:doc)) (setq hb:*undo-open* nil))))
+
+;;; 點區域內部填充
+(defun hb:mat-fill (m / code pat ang sc e0 e p n)
+  (setq code (car m) pat (nth 4 m) ang (nth 5 m) n 0)
+  (hb:begin '("CMDECHO" "CLAYER" "HPDRAWORDER"))
+  (setvar "CMDECHO" 0)
+  (setvar "CLAYER" (hb:mat-layer m))
+  (setvar "HPDRAWORDER" (if pat 3 1))
+  (hb:undo-start)
+  (while (progn
+           (setq sc (hb:mat-sc m))
+           (if (<= sc 0) (setq sc 1.0))
+           (initget "S")
+           (setq p (getpoint (strcat "\n填「" (hb:mat-text m) "」：點區域內部，或 [比例(S)]"
+                                     (if pat (strcat "  目前比例 " (rtos sc 2 2)) "") "（按 Enter 結束）")))
+           (cond
+             ((= p "S")
+              (initget 6)
+              (setq sc (getreal (strcat "\n新的填充比例（例如 0.5、2、10）<" (rtos (hb:mat-sc m) 2 2) ">：")))
+              (if sc (setenv (strcat "HB_MATSC_" code) (rtos sc 2 4)))
+              T)
+             (T p)))
+    (if (listp p)
+      (progn
+        (setq e0 (entlast))
+        (if pat
+          (command "_.-HATCH" "_P" pat (rtos sc 2 4) (itoa ang) "_non" p "")
+          (command "_.-HATCH" "_P" "SOLID" "_non" p ""))
+        (while (> (getvar "CMDACTIVE") 0) (command ""))
+        (setq e (entlast))
+        (if (and e (not (eq e e0)) (= (cdr (assoc 0 (entget e))) "HATCH"))
+          (progn
+            (if (null pat)
+              (vl-catch-all-apply 'vla-put-EntityTransparency (list (vlax-ename->vla-object e) "70")))
+            (hb:xset e "HB_MAT" (list code))
+            (setq n (1+ n)))
+          (hb:say "這裡找不到封閉的區域（線要接好，或圖面放大一點再點）。")))))
+  (hb:undo-end)
+  (hb:end)
+  (if (> n 0) (hb:say (strcat "填好 " (itoa n) " 個區域：" (hb:mat-text m))))
+  (princ))
+
+;;; 已經用 CAD 填好的填充：選起來，記上材質代碼
+(defun hb:mat-assign (m / ss i e lay n)
+  (hb:say (strcat "選要設成「" (hb:mat-text m) "」的填充（可多選）："))
+  (if (setq ss (ssget '((0 . "HATCH"))))
+    (progn
+      (hb:undo-start)
+      (setq lay (hb:mat-layer m) i 0 n (sslength ss))
+      (repeat n
+        (setq e (ssname ss i) i (1+ i))
+        (vl-catch-all-apply 'vla-put-Layer (list (vlax-ename->vla-object e) lay))
+        (hb:xset e "HB_MAT" (list (car m))))
+      (hb:undo-end)
+      (hb:say (strcat (itoa n) " 個填充設成：" (hb:mat-text m)))))
+  (princ))
+
+(defun hb:mat (/ r)
+  (if (setq r (hb:mat-dialog))
+    (if (= (car r) 1) (hb:mat-fill (cadr r)) (hb:mat-assign (cadr r))))
+  (princ))
+(defun c:HBMAT () (hb:mat))
+
+;;; ==========================================================
+;;;  材質自動標注：框選整張立面 → 每種材質拉一條引線、標「代碼 名稱」
+;;;  左半邊的材質標在左側、右半邊的標在右側，同一種材質只標一次
+;;;  再框一次會先刪掉舊的標注重新做（改了材質也不怕）
+;;;  指令：HBMATTAG
+;;; ==========================================================
+(defun hb:bbox (e / o mn mx r)
+  (setq o (vlax-ename->vla-object e))
+  (setq r (vl-catch-all-apply 'vla-GetBoundingBox (list o 'mn 'mx)))
+  (if (not (vl-catch-all-error-p r))
+    (list (vlax-safearray->list mn) (vlax-safearray->list mx))))
+
+(defun hb:mat-tag (/ ss i e bb code item items old x1 y1 x2 y2 a w h midx th
+                     lay tlay left right y lab gap kx ex)
+  (hb:say "框選整張立面（連同填充一起框）：")
+  (if (setq ss (ssget))
+    (progn
+      (setq i 0)
+      (repeat (sslength ss)
+        (setq e (ssname ss i) i (1+ i))
+        (cond
+          ((hb:xget e "HB_MATLBL") (setq old (cons e old)))
+          ((setq bb (hb:bbox e))
+           (setq x1 (if x1 (min x1 (caar bb)) (caar bb))   y1 (if y1 (min y1 (cadar bb)) (cadar bb))
+                 x2 (if x2 (max x2 (caadr bb)) (caadr bb)) y2 (if y2 (max y2 (cadadr bb)) (cadadr bb)))
+           (if (and (= (cdr (assoc 0 (entget e))) "HATCH")
+                    (setq code (car (hb:xget e "HB_MAT"))))
+             (progn
+               (setq w (- (caadr bb) (caar bb)) h (- (cadadr bb) (cadar bb)) a (* w h))
+               (setq item (assoc code items))
+               ;; 同一種材質取面積最大的那塊當引線起點
+               (if (or (null item) (> a (nth 1 item)))
+                 (setq items (cons (list code a (+ (caar bb) (/ w 2.0)) (+ (cadar bb) (/ h 2.0)))
+                                   (vl-remove item items)))))))))
+      (cond
+        ((null items)
+         (alert "框選範圍裡沒有用「填材質」填過的區域。\n\n已經填好的填充，可以在「填材質」對話框按「選現有填充」設定材質。"))
+        (T
+         (hb:undo-start)
+         (foreach o old (entdel o))
+         (setq th (hb:mat-th (- y2 y1)) midx (/ (+ x1 x2) 2.0) gap (* 2.4 th))
+         (setq tlay (hb:mklay "T-文字" 7 T) lay (hb:mklay "T-引線" 7 T))
+         (foreach it items (if (< (nth 2 it) midx) (setq left (cons it left)) (setq right (cons it right))))
+         (foreach side (list (cons 1 right) (cons -1 left))
+           (setq y nil)
+           (foreach it (vl-sort (cdr side) '(lambda (a b) (> (nth 3 a) (nth 3 b))))
+             (setq y (if y (min (nth 3 it) (- y gap)) (nth 3 it)))
+             (setq lab (hb:mat-find (car it)))
+             (setq lab (if lab (hb:mat-text lab) (car it)))
+             (if (= (car side) 1)
+               (setq kx (+ x2 (* 2.0 th)) ex (+ x2 (* 3.5 th)))
+               (setq kx (- x1 (* 2.0 th)) ex (- x1 (* 3.5 th))))
+             (foreach en (list
+                           (hb:dot (list (nth 2 it) (nth 3 it)) (* 0.6 th) lay)
+                           (hb:pl (list (list (nth 2 it) (nth 3 it)) (list kx y) (list ex y)) lay nil)
+                           (hb:tx (list (+ ex (* (car side) 0.6 th)) y) lab th (if (= (car side) 1) "L" "R") tlay))
+               (if en (hb:xset en "HB_MATLBL" '("1"))))))
+         (hb:undo-end)
+         (hb:say (strcat "標好 " (itoa (length items)) " 種材質。改了材質再框一次，會自動重標。"))))))
+  (princ))
+(defun c:HBMATTAG () (hb:mat-tag))
+
+;;; ==========================================================
+;;;  立面框架：
+;;;    點房間內部 → 自動找房間邊界，每一面牆各出一張立面（A、B、C…，順時針）
+;;;                 平面上同時標立面索引（圈字母＋三角形指向那面牆）
+;;;    兩點(T)    → 點牆的左端、右端（站在室內面向牆時的左右），出一張
+;;;  每張立面：地坪、左右牆（實心）、天花線、寬度／高度尺寸、FL／CH 高程、立面名稱
+;;;  圖面單位＝公分。指令：HBELEV
+;;; ==========================================================
+(defun hb:poly-area (pts / a i n p q)
+  (setq a 0.0 n (length pts) i 0)
+  (repeat n
+    (setq p (nth i pts) q (nth (rem (1+ i) n) pts) i (1+ i))
+    (setq a (+ a (- (* (car p) (cadr q)) (* (car q) (cadr p))))))
+  (/ a 2.0))
+
+;;; 拿掉重複點和一直線上的中間點
+(defun hb:poly-clean (pts / out changed n i a b c ux uy vx vy lu lv)
+  (foreach p pts (if (or (null out) (> (distance p (car out)) 0.01)) (setq out (cons p out))))
+  (setq pts (reverse out))
+  (if (and (> (length pts) 1) (< (distance (car pts) (last pts)) 0.01)) (setq pts (cdr pts)))
+  (setq changed T)
+  (while (and changed (> (length pts) 3))
+    (setq changed nil n (length pts) i 0 out nil)
+    (while (< i n)
+      (setq a (nth (rem (+ i n -1) n) pts) b (nth i pts) c (nth (rem (1+ i) n) pts))
+      (setq ux (- (car b) (car a)) uy (- (cadr b) (cadr a)) vx (- (car c) (car b)) vy (- (cadr c) (cadr b)))
+      (setq lu (distance a b) lv (distance b c))
+      (if (and (not changed) (> lu 0) (> lv 0)
+               (< (abs (/ (- (* ux vy) (* uy vx)) (* lu lv))) 0.01))
+        (setq changed T)
+        (setq out (cons b out)))
+      (setq i (1+ i)))
+    (setq pts (reverse out)))
+  pts)
+
+;;; 點房間內部 → 回傳牆面清單 ((左端 右端) ...)，順時針、從最上面那面開始
+(defun hb:room-walls (p / e0 e ents best ba pts n i edges si sy sx m lst)
+  (setq e0 (entlast))
+  (command "_.-BOUNDARY" "_non" p "")
+  (while (> (getvar "CMDACTIVE") 0) (command ""))
+  (setq e (if e0 (entnext e0) (entnext)))
+  (while e (setq ents (cons e ents) e (entnext e)))
+  (foreach x ents
+    (if (= (cdr (assoc 0 (entget x))) "LWPOLYLINE")
+      (progn
+        (setq ba (vla-get-Area (vlax-ename->vla-object x)))
+        (if (or (null best) (> ba (car best))) (setq best (cons ba x))))))
+  (if best
+    (setq pts (mapcar '(lambda (g) (hb:p2 (cdr g)))
+                      (vl-remove-if-not '(lambda (g) (= (car g) 10)) (entget (cdr best))))))
+  (foreach x ents (entdel x))
+  (if pts
+    (progn
+      (setq pts (hb:poly-clean pts))
+      (if (> (hb:poly-area pts) 0) (setq pts (reverse pts)))   ; 改成順時針
+      (setq n (length pts) i 0)
+      (repeat n
+        (setq edges (cons (list (nth i pts) (nth (rem (1+ i) n) pts)) edges) i (1+ i)))
+      (setq edges (reverse edges))
+      ;; 太短的牆（柱子凸角）不出立面
+      (setq edges (vl-remove-if '(lambda (ed) (< (distance (car ed) (cadr ed)) 30.0)) edges))
+      ;; 從中點最高（北邊）的那面開始
+      (setq i 0 si 0)
+      (foreach ed edges
+        (setq m (hb:mid ed))
+        (if (or (null sy) (> (cadr m) (+ sy 1.0)) (and (< (abs (- (cadr m) sy)) 1.0) (< (car m) sx)))
+          (setq sy (cadr m) sx (car m) si i))
+        (setq i (1+ i)))
+      (setq lst (append (member (nth si edges) edges)
+                        (reverse (cdr (member (nth si edges) (reverse edges))))))
+      lst)))
+
+(defun hb:mid (ed) (list (/ (+ (caar ed) (caadr ed)) 2.0) (/ (+ (cadar ed) (cadadr ed)) 2.0)))
+
+;;; 平面上的立面索引：圈字母＋三角形指向牆
+(defun hb:elev-mark (ed L th lay / d u nn m c)
+  (setq d (distance (car ed) (cadr ed)))
+  (setq u (list (/ (- (caadr ed) (caar ed)) d) (/ (- (cadadr ed) (cadar ed)) d)))
+  (setq nn (list (cadr u) (- (car u))))                 ; 順時針 → 右手邊是室內
+  (setq m (hb:mid ed) c (hb:pt+ m nn (* 4.0 th)))
+  (entmakex (list '(0 . "CIRCLE") (cons 8 lay) (cons 10 c) (cons 40 (* 1.1 th))))
+  (hb:tx c L th "C" lay)
+  (hb:solid (hb:pt+ c nn (* -2.4 th))
+            (hb:pt+ (hb:pt+ c nn (* -1.1 th)) u (* 0.8 th))
+            (hb:pt+ (hb:pt+ c nn (* -1.1 th)) u (* -0.8 th))
+            (hb:pt+ (hb:pt+ c nn (* -1.1 th)) u (* -0.8 th))
+            lay))
+
+;;; 畫一張立面。o＝地坪線左端
+(defun hb:elev-draw (o len hgt L th / x0 y0 x1 wt fs wl cl dl tl ty)
+  (setq x0 (car o) y0 (cadr o) x1 (+ x0 len) wt 12.0 fs 15.0)
+  (setq wl (hb:mklay "A-牆" 7 T) cl (hb:mklay "I-天花" 6 T)
+        dl (hb:mklay "D-尺寸" 1 T) tl (hb:mklay "T-文字" 7 T))
+  (hb:rect-solid (- x0 wt) (- y0 fs) (+ x1 wt) y0 wl)          ; 樓板
+  (hb:rect-solid (- x0 wt) y0 x0 (+ y0 hgt) wl)                 ; 左牆
+  (hb:rect-solid x1 y0 (+ x1 wt) (+ y0 hgt) wl)                 ; 右牆
+  (hb:ln (list x0 (+ y0 hgt)) (list x1 (+ y0 hgt)) cl)          ; 天花線
+  (setvar "CLAYER" dl)
+  (command "_.DIMLINEAR" "_non" (hb:u (list x0 y0)) "_non" (hb:u (list x1 y0)) "_H" "_non" (hb:u (list x0 (- y0 fs (* 3.0 th)))))
+  (command "_.DIMLINEAR" "_non" (hb:u (list x1 y0)) "_non" (hb:u (list x1 (+ y0 hgt))) "_V" "_non" (hb:u (list (+ x1 wt (* 3.0 th)) y0)))
+  (hb:tx (list (- x0 wt (* 0.8 th)) y0) "FL ±0" (* 0.8 th) "R" tl)
+  (hb:tx (list (- x0 wt (* 0.8 th)) (+ y0 hgt)) (strcat "CH +" (rtos hgt 2 0)) (* 0.8 th) "R" tl)
+  (setq ty (- y0 fs (* 7.5 th)))
+  (hb:tx (list (/ (+ x0 x1) 2.0) ty) (strcat "立面 " L) (* 1.5 th) "C" tl)
+  (hb:ln (list (- (/ (+ x0 x1) 2.0) (* 4.0 th)) (- ty (* 1.2 th)))
+         (list (+ (/ (+ x0 x1) 2.0) (* 4.0 th)) (- ty (* 1.2 th))) tl))
+
+(defun hb:elev (/ p p1 p2 walls hgt th base x gap k L lay)
+  (hb:begin '("CMDECHO" "OSMODE" "CLAYER"))
+  (setvar "CMDECHO" 0)
+  (initget "T")
+  (setq p (getpoint "\n點房間內部（自動出這間每一面的立面），或 [兩點(T)]："))
+  (cond
+    ((= p "T")
+     (if (and (setq p1 (getpoint "\n牆的左端（站在室內、面向這面牆時的左邊）："))
+              (setq p2 (getpoint p1 "\n牆的右端：")))
+       (setq walls (list (list (hb:p2 (trans p1 1 0)) (hb:p2 (trans p2 1 0)))))))
+    ((listp p)
+     (setvar "OSMODE" 0)
+     (hb:undo-start)
+     (setq walls (hb:room-walls p))
+     (hb:undo-end)
+     (if (null walls) (alert "找不到這個房間的邊界。\n\n門口沒封起來的話，先在門口畫一條線，或改用「兩點(T)」。"))))
+  (if walls
+    (progn
+      (initget 6)
+      (setq hgt (getreal (strcat "\n天花板高度（公分）<" (hb:get "HB_CH" "280") ">：")))
+      (if hgt (setenv "HB_CH" (rtos hgt 2 1)) (setq hgt (atof (hb:get "HB_CH" "280"))))
+      (if (setq base (getpoint "\n點立面要放的位置（第一張的地坪左端）："))
+        (progn
+          (setvar "OSMODE" 0)
+          (hb:undo-start)
+          (setq base (hb:p2 (trans base 1 0)) th (hb:mat-th hgt) x (car base)
+                gap (max 150.0 (* 14.0 th)) k 0 lay (hb:mklay "T-圖例" 7 T))
+          (foreach ed walls
+            (setq L (if (= (length walls) 1)
+                        (strcase (hb:get "HB_ELEVL" "A"))
+                        (chr (+ 65 (rem k 26)))))
+            (if (> (length walls) 1) (hb:elev-mark ed L th lay))
+            (hb:elev-draw (list x (cadr base)) (distance (car ed) (cadr ed)) hgt L th)
+            (setq x (+ x (distance (car ed) (cadr ed)) gap) k (1+ k)))
+          (if (= (length walls) 1)
+            (setenv "HB_ELEVL" (chr (1+ (ascii (strcase (hb:get "HB_ELEVL" "A")))))))
+          (hb:undo-end)
+          (hb:say (strcat "做好 " (itoa (length walls)) " 張立面框架。接著用「填材質」填牆面，再「材質自動標注」。"))))))
+  (hb:end)
+  (princ))
+(defun c:HBELEV () (hb:elev))
+
+;;; ==========================================================
+;;;  圖庫管理器：另一個圖塊庫 DWG（家具、門窗、立面圖塊…）
+;;;  圖塊用「分類_名稱」命名（例如 家具_沙發3人、立面_窗簾），就會自動分類
+;;;  左邊選分類、右邊選圖塊 → 放置（可連續放，S 改比例）。指令：HBGAL
+;;; ==========================================================
+(defun hb:lib2 () (hb:get "HB_LIB2" ""))
+(defun hb:set-lib2 (/ f)
+  (setq f (getfiled "選圖庫 DWG（家具、門窗、立面圖塊）" (if (/= (hb:lib2) "") (hb:lib2) "") "dwg" 0))
+  (if f (progn (setenv "HB_LIB2" f) (hb:say (strcat "圖庫：" f))))
+  f)
+
+(defun hb:gcat (n / i c)
+  (setq i 1)
+  (while (and (<= i (strlen n)) (null c))
+    (if (and (> i 1) (= (substr n i 1) "_")) (setq c (substr n 1 (1- i))))
+    (setq i (1+ i)))
+  (if c c "其他"))
+
+(defun hb:dbx-blocks (path / dbx lst)
+  (if (and path (/= path "") (findfile path) (setq dbx (hb:dbx-open path)))
+    (progn
+      (vlax-for b (vla-get-Blocks dbx)
+        (if (and (= (vla-get-IsLayout b) :vlax-false)
+                 (= (vla-get-IsXRef b) :vlax-false)
+                 (not (wcmatch (vla-get-Name b) "`**,*|*,_*")))
+          (setq lst (cons (cons (vla-get-Name b) (vla-get-Comments b)) lst))))
+      (vlax-release-object dbx)
+      (vl-sort lst '(lambda (a b) (< (car a) (car b)))))))
+
+(defun hb:gal-fill (ci / c)
+  (setq hb:*gcat* ci c (nth ci hb:*gcats*))
+  (setq hb:*gcur* (if (= ci 0) hb:*gblocks*
+                      (vl-remove-if-not '(lambda (b) (= (hb:gcat (car b)) c)) hb:*gblocks*)))
+  (start_list "lst")
+  (foreach b hb:*gcur*
+    (add_list (strcat (car b) (if (and (cdr b) (/= (cdr b) "")) (strcat "｜" (cdr b)) ""))))
+  (end_list)
+  (set_tile "lst" "0"))
+
+(defun hb:gallery (/ r id cats nm)
+  (setq r 2)
+  (while (= r 2)
+    (setq r 0)
+    (if (or (= (hb:lib2) "") (not (findfile (hb:lib2))))
+      (progn (alert "還沒指定圖庫。\n\n按「確定」後，請選放家具、門窗、立面圖塊的 DWG。\n（也可以直接選水電的圖塊庫）")
+             (hb:set-lib2)))
+    (setq hb:*gblocks* (hb:dbx-blocks (hb:lib2)))
+    (cond
+      ((null hb:*gblocks*)
+       (if (/= (hb:lib2) "") (alert "這個圖庫裡沒有找到圖塊。")))
+      (T
+       (setq cats nil)
+       (foreach b hb:*gblocks* (if (not (member (hb:gcat (car b)) cats)) (setq cats (cons (hb:gcat (car b)) cats))))
+       (setq hb:*gcats* (cons "（全部）" (acad_strlsort cats)))
+       (if (or (null hb:*gcat*) (>= hb:*gcat* (length hb:*gcats*))) (setq hb:*gcat* 0))
+       (setq id (load_dialog (hb:write-dcl)))
+       (if (new_dialog "hb_gal" id)
+         (progn
+           (set_tile "src" (strcat "圖庫：" (vl-filename-base (hb:lib2)) "　（" (itoa (length hb:*gblocks*)) " 個圖塊）"))
+           (start_list "cat") (foreach c hb:*gcats* (add_list c)) (end_list)
+           (set_tile "cat" (itoa hb:*gcat*))
+           (hb:gal-fill hb:*gcat*)
+           (action_tile "cat" "(hb:gal-fill (atoi $value))")
+           (action_tile "lst" "(if (= $reason 4) (progn (setq hb:*gsel* $value) (done_dialog 1)))")
+           (action_tile "accept" "(setq hb:*gsel* (get_tile \"lst\")) (done_dialog 1)")
+           (action_tile "chg" "(done_dialog 2)")
+           (setq r (start_dialog))))
+       (unload_dialog id)
+       (cond
+         ((= r 2) (hb:set-lib2))
+         ((and (= r 1) hb:*gsel* (/= hb:*gsel* "") (setq nm (car (nth (atoi hb:*gsel*) hb:*gcur*))))
+          (hb:gal-place nm))))))
+  (princ))
+
+(defun hb:gsc () (atof (hb:get "HB_GSCALE" "1")))
+
+(defun hb:gal-place (name / p e ref sc ang)
+  (if (hb:import-from (hb:lib2) name)
+    (progn
+      (hb:begin '("ATTREQ" "CMDECHO" "ATTDIA" "INSUNITS" "INSUNITSDEFSOURCE" "INSUNITSDEFTARGET"))
+      (setvar "ATTREQ" 0) (setvar "CMDECHO" 0) (setvar "ATTDIA" 0)
+      (setvar "INSUNITS" 0) (setvar "INSUNITSDEFSOURCE" 0) (setvar "INSUNITSDEFTARGET" 0)
+      (setq hb:*offset-fixed* 0)
+      (while (progn
+               (setq sc (hb:gsc))
+               (if (<= sc 0) (setq sc 1.0))
+               (initget "S")
+               (setq p (getpoint (strcat "\n放「" name "」：點位置，或 [比例(S)]  目前比例 " (rtos sc 2 2) "（按 Enter 結束）")))
+               (if (= p "S")
+                 (progn
+                   (initget 6)
+                   (setq sc (getreal (strcat "\n新的比例 <" (rtos (hb:gsc) 2 2) ">：")))
+                   (if sc (setenv "HB_GSCALE" (rtos sc 2 4)))
+                   T)
+                 p))
+        (if (listp p)
+          (progn
+            (setq e (entlast))
+            (command "_.-INSERT" name "_S" (rtos sc 2 4) "_R" "0" "_non" p)
+            (while (> (getvar "CMDACTIVE") 0) (command ""))
+            (if (and (setq e (if e (entnext e) (entlast)))
+                     (setq e (progn (while (and e (/= (cdr (assoc 0 (entget e))) "INSERT")) (setq e (entnext e))) e)))
+              (progn
+                (setq ref (vlax-ename->vla-object e))
+                (hb:fix-offset ref (trans p 1 0))
+                (setq ang (getangle p "\n轉角度：移動滑鼠點一下，或直接按 Enter = 0 度"))
+                (if (and ang (/= ang 0.0)) (vla-Rotate ref (vlax-3d-point (trans p 1 0)) ang)))))))
+      (hb:end))
+    (alert (strcat "圖庫裡找不到「" name "」。")))
+  (princ))
+(defun c:HBGAL () (hb:gallery))
+
+;;; ==========================================================
 ;;;  面板（DCL 在執行時自動產生，不用另外放檔案）
 ;;; ==========================================================
 (defun hb:write-dcl (/ fn f)
   (setq fn (strcat (getvar "TEMPPREFIX") "HB_tools.dcl"))
   (setq f (open fn "w"))
   (foreach s
-    '("hb_main : dialog { label = \"赫柏工具  HERFULSINS（第 23 版）\";"
+    '("hb_main : dialog { label = \"赫柏工具  HERFULSINS（第 24 版）\";"
       " : text { label = \"點按鈕就好，不用記指令。下次只要輸入 HB 打開這裡。\"; }"
       " : spacer { height = 0.5; }"
       " : boxed_column { label = \"出 PDF（A3 橫式、1:1、存到 PDF_OUTPUT）\";"
@@ -2108,6 +2712,13 @@
       "           : button { key = \"pD\"; label = \"下緣\"; }"
       "           : button { key = \"pL\"; label = \"左側\"; }"
       "           : button { key = \"pR\"; label = \"右側\"; } }"
+      " }"
+      " : boxed_column { label = \"立面（材質庫、自動標注、立面框架）\";"
+      "   : row { : button { key = \"mat\"; label = \"填材質\"; height = 2.2; }"
+      "           : button { key = \"mtag\"; label = \"材質自動標注\"; height = 2.2; }"
+      "           : button { key = \"elev\"; label = \"立面框架\"; height = 2.2; } }"
+      "   : row { : button { key = \"gal\"; label = \"圖庫管理器\"; }"
+      "           : button { key = \"matcsv\"; label = \"材質表 CSV\"; } }"
       " }"
       " : boxed_column { label = \"系統櫃拆圖（框選立面單元 → 配置表＋板件表）\";"
       "   : button { key = \"cab\"; label = \"系統櫃拆圖\"; height = 2.2; }"
@@ -2159,6 +2770,23 @@
       "         : button { key = \"show\"; label = \"在圖上看是哪個\"; width = 18; }"
       "         : button { key = \"accept\"; label = \"確定\"; is_default = true; width = 12; }"
       "         : button { key = \"cancel\"; label = \"都不要\"; is_cancel = true; width = 12; } }"
+      "}"
+      "hb_mat : dialog { label = \"填材質\";"
+      " : text { key = \"src\"; width = 80; }"
+      " : list_box { key = \"lst\"; width = 80; height = 22; }"
+      " : text { label = \"「填進區域」＝到圖上點區域內部；「選現有填充」＝把已經填好的填充設成這個材質。\"; }"
+      " : row { : button { key = \"accept\"; label = \"填進區域\"; is_default = true; width = 14; }"
+      "         : button { key = \"exist\"; label = \"選現有填充\"; width = 14; }"
+      "         : button { key = \"cancel\"; label = \"取消\"; is_cancel = true; width = 14; } }"
+      "}"
+      "hb_gal : dialog { label = \"圖庫管理器\";"
+      " : text { key = \"src\"; width = 70; }"
+      " : row { : list_box { key = \"cat\"; label = \"分類\"; width = 18; height = 22; }"
+      "         : list_box { key = \"lst\"; label = \"圖塊\"; width = 50; height = 22; } }"
+      " : text { label = \"圖塊用「分類_名稱」命名（例如 家具_沙發3人），就會自動分類。\"; }"
+      " : row { : button { key = \"accept\"; label = \"放置\"; is_default = true; width = 12; }"
+      "         : button { key = \"chg\"; label = \"換圖庫\"; width = 12; }"
+      "         : button { key = \"cancel\"; label = \"取消\"; is_cancel = true; width = 12; } }"
       "}"
       "hb_sym : dialog { label = \"放水電符號\";"
       " : text { label = \"選一個符號，按「放置」，然後在圖上點位置（可以連續放）。\"; }"
@@ -2242,6 +2870,11 @@
         (action_tile "lpOnly" "(done_dialog 28)")
         (action_tile "lpAll" "(done_dialog 29)")
         (action_tile "lpDel" "(done_dialog 30)")
+        (action_tile "mat" "(done_dialog 31)")
+        (action_tile "mtag" "(done_dialog 32)")
+        (action_tile "elev" "(done_dialog 33)")
+        (action_tile "gal" "(done_dialog 34)")
+        (action_tile "matcsv" "(done_dialog 35)")
         (setq act (start_dialog))))
     (unload_dialog id)
     (cond
@@ -2273,8 +2906,13 @@
       ((= act 27) (hb:loop-table) (setq act 0))
       ((= act 28) (hb:loop-only) (setq act 0))
       ((= act 29) (hb:loop-all) (setq act 0))
-      ((= act 30) (hb:loop-del) (setq act 0))))
+      ((= act 30) (hb:loop-del) (setq act 0))
+      ((= act 31) (hb:mat) (setq act 0))
+      ((= act 32) (hb:mat-tag) (setq act 0))
+      ((= act 33) (hb:elev) (setq act 0))
+      ((= act 34) (hb:gallery) (setq act 0))
+      ((= act 35) (hb:set-matcsv))))
   (princ))
 
-(princ "\n【赫柏】赫柏工具（第 23 版）已載入。輸入 HB 打開面板。（新增：燈具迴路）")
+(princ "\n【赫柏】赫柏工具（第 24 版）已載入。輸入 HB 打開面板。（新增：填材質、材質自動標注、立面框架、圖庫管理器）")
 (princ)
