@@ -9248,7 +9248,10 @@ function HB_receiptSuggest(proj,contracts,receipts,amount){
    勾「已收」才算收款，列印時只印指定的期別。沿用 sitelog_receipts，不改資料表。 */
 var HB_DF_PLANS=[["A","A 基礎・平面規劃",2500],["B","B 標準・完整設計",4000],["C","C 全案・設計監造",4800]];
 var HB_DF_STAGES=[["第一期款",30],["第二期款",30],["第三期款",30],["第四期款",10]];
-function HB_isDesignBatch(b){return !!b&&(b.periods||[]).some(p=>p&&(p.kind==="design"||/設計費/.test(p.name||"")))}
+function HB_isDesignBatch(b){return !!b&&(b.periods||[]).some(p=>p&&(p.kind==="design"||p.kind==="case"||/設計費/.test(p.name||"")))}
+/* 2026-12-12：工程款也可以像設計費一樣「一筆收據存全部期別」：periods 每期 {name,amount,paid,date,method,kind:"case"} */
+function HB_isCaseBatch(b){return !!b&&(b.periods||[]).some(p=>p&&p.kind==="case")}
+function HB_caseStages(sgList){return (sgList||[]).filter(o=>!/設計費/.test(o.name||"")).map(o=>({name:o.name,amount:o.amount}))}
 function HB_dfToday(){return new Date(Date.now()+8*3600e3).toISOString().slice(0,10)}
 function HB_dfCalc(plan,ping,tax){
   let rate=(HB_DF_PLANS.find(x=>x[0]===plan)||HB_DF_PLANS[1])[2];
@@ -9265,15 +9268,16 @@ function HB_dfVals(b,idxs,showStamp){
   let ps=b.periods||[],list=idxs.map(i=>ps[i]).filter(Boolean),last=list[list.length-1]||{};
   return{clientName:b.client_name,siteAddress:b.site_address,paymentMethod:last.method||b.payment_method,dateStr:last.date||b.receipt_date,periods:list.map(p=>({name:p.name,amount:p.amount})),showStamp:showStamp!==!1};
 }
-function HbDesignFeeForm({onCancel,onSave,projects,batch,markIdx,initial,report}){
+function HbDesignFeeForm({onCancel,onSave,projects,batch,markIdx,initial,report,stages}){
   let h=u.default.createElement,projList=projects||[],OTHER="__other__",today=HB_dfToday();
-  let P0=batch?(batch.periods||[]):[];
+  let caseMode=batch?HB_isCaseBatch(batch):!!(stages&&stages.length);
+  let P0=batch?(batch.periods||[]):(caseMode?stages.map(st=>({name:st.name,amount:st.amount==null?"":st.amount,paid:!1,kind:"case"})):[]);
   let meta=((P0.find(p=>p&&p.df))||{}).df||{};
   let ini=initial||{};
   let defMethod=(batch&&batch.payment_method)||"remit";
   let wasPaid=P0.map(p=>!!p&&p.paid!==false);
   let[clientName,setClientName]=(0,u.useState)(batch?(batch.client_name||""):(ini.clientName||""));
-  let[addrPick,setAddrPick]=(0,u.useState)(OTHER);
+  let[addrPick,setAddrPick]=(0,u.useState)(()=>{let pid=(batch&&batch.project_id)||ini.projectId;return pid&&projList.some(x=>x.id===pid)?pid:OTHER});
   let[siteAddress,setSiteAddress]=(0,u.useState)(batch?(batch.site_address||""):(ini.siteAddress||""));
   let[plan,setPlan]=(0,u.useState)(meta.plan||"B");
   let[ping,setPing]=(0,u.useState)(meta.ping!=null?String(meta.ping):"");
@@ -9281,7 +9285,7 @@ function HbDesignFeeForm({onCancel,onSave,projects,batch,markIdx,initial,report}
   let[rows,setRows]=(0,u.useState)(()=>P0.map((p,i)=>{
     let fresh=i===markIdx&&p.paid===false,paid=p.paid!==false||fresh;
     return{name:p.name||"",amount:p.amount==null?"":String(p.amount),paid,
-      date:fresh?today:String(p.date||(paid?batch.receipt_date||"":"")).slice(0,10),
+      date:fresh?today:String(p.date||(paid&&batch?batch.receipt_date||"":"")).slice(0,10),
       method:fresh?"remit":(p.method||defMethod)}}));
   let calc=HB_dfCalc(plan,ping,tax);
   let recalc=(pl,pg,tx)=>{let c=HB_dfCalc(pl,pg,tx);if(!c.total)return;
@@ -9299,14 +9303,15 @@ function HbDesignFeeForm({onCancel,onSave,projects,batch,markIdx,initial,report}
     let df={plan,ping:parseFloat(ping)||null,tax},clean=[],newly=[];
     rows.forEach((r,i)=>{if(!r.name.trim()||r.amount==="")return;
       if(r.paid&&!wasPaid[i])newly.push(clean.length);
-      clean.push({name:r.name.trim(),amount:HB_num(r.amount)||0,paid:!!r.paid,date:r.paid?(r.date||today):null,method:r.paid?(r.method||"remit"):null,kind:"design",df})});
+      clean.push(caseMode?{name:r.name.trim(),amount:HB_num(r.amount)||0,paid:!!r.paid,date:r.paid?(r.date||today):null,method:r.paid?(r.method||"remit"):null,kind:"case"}
+        :{name:r.name.trim(),amount:HB_num(r.amount)||0,paid:!!r.paid,date:r.paid?(r.date||today):null,method:r.paid?(r.method||"remit"):null,kind:"design",df})});
     onSave({clientName:clientName.trim(),siteAddress:siteAddress.trim(),projectId:addrPick!==OTHER?addrPick:(ini.projectId||(batch&&batch.project_id)||null),periods:clean},newly);
   };
   let lab=t=>h("label",{style:{fontSize:12,color:s.inkSoft}},t);
   return HB_portal(h("div",{style:{position:"fixed",inset:0,background:"rgba(43,38,32,0.45)",display:"flex",alignItems:"center",justifyContent:"center",padding:20,zIndex:55}},
     h("div",{className:"fade-in",style:{background:s.card,borderRadius:8,padding:22,width:"100%",maxWidth:440,maxHeight:"88vh",overflowY:"auto"}},
-      h("h3",{style:{margin:"0 0 4px",fontSize:16,fontWeight:400,color:s.oceanDark}},batch?"設計費收據・登記收款":"新增設計費收據"),
-      h("p",{style:{margin:"0 0 14px",fontSize:12,color:s.inkSoft,lineHeight:1.65}},"四期款項都會存起來，勾「已收」的才算收款。業主之後再付款時，回來勾下一期，儲存後只會印那一期的收據。"),
+      h("h3",{style:{margin:"0 0 4px",fontSize:16,fontWeight:400,color:s.oceanDark}},caseMode?(batch?"工程款收據・登記收款":"新增工程款收據"):(batch?"設計費收據・登記收款":"新增設計費收據")),
+      h("p",{style:{margin:"0 0 14px",fontSize:12,color:s.inkSoft,lineHeight:1.65}},caseMode?"依工程合約的期別，全部期款存在同一筆收據，勾「已收」的才算收款。業主之後再付款時，回來勾下一期，儲存後只會印那一期的收據。":"四期款項都會存起來，勾「已收」的才算收款。業主之後再付款時，回來勾下一期，儲存後只會印那一期的收據。"),
       report&&h("div",{style:{background:"#FBF8F2",borderLeft:"3px solid #B4573A",borderRadius:8,padding:"10px 12px",margin:"0 0 14px",fontSize:12,lineHeight:1.65,color:"#3C362F"}},
         h("div",{style:{fontWeight:600,marginBottom:2}},"LINE「"+(report.line_name||"LINE 好友")+"」・"+HB_notifAgo(report.updated_at)+(report.amount!=null?"・NT$ "+HB_money(HB_num(report.amount)):"")),
         h("div",{style:{whiteSpace:"pre-wrap"}},report.message||""),
@@ -9318,17 +9323,17 @@ function HbDesignFeeForm({onCancel,onSave,projects,batch,markIdx,initial,report}
         h("option",{value:OTHER},"— 其他（自行輸入）—"),
         projList.map(p=>h("option",{key:p.id,value:p.id},p.name+(p.address?"　"+p.address:"")))),
       (projList.length===0||addrPick===OTHER)&&h("input",{value:siteAddress,onChange:e=>setSiteAddress(e.target.value),placeholder:"工程地址",style:el}),
-      lab("方案與坪數"),
-      h("div",{style:{display:"flex",gap:8}},
+      !caseMode&&lab("方案與坪數"),
+      !caseMode&&h("div",{style:{display:"flex",gap:8}},
         h("select",{value:plan,"aria-label":"設計費方案",onChange:e=>{let v=e.target.value;setPlan(v);recalc(v,ping,tax)},style:{...el,flex:1,minWidth:0}},
           HB_DF_PLANS.map(([k,n,r])=>h("option",{key:k,value:k},n+"｜"+HB_money(r)+"/坪"))),
         h("input",{type:"number",inputMode:"decimal",min:0,step:0.1,value:ping,"aria-label":"坪數",placeholder:"坪數",onChange:e=>{let v=e.target.value;setPing(v);recalc(plan,v,tax)},style:{...el,width:84}})),
-      h("label",{style:{display:"flex",alignItems:"center",gap:6,fontSize:13,margin:"0 0 8px",cursor:"pointer"}},
+      !caseMode&&h("label",{style:{display:"flex",alignItems:"center",gap:6,fontSize:13,margin:"0 0 8px",cursor:"pointer"}},
         h("input",{type:"checkbox",checked:tax,onChange:e=>{let v=e.target.checked;setTax(v);recalc(plan,ping,v)}}),"各期另加 5% 營業稅"),
-      calc.total>0&&h("div",{style:{fontSize:12,color:"#3C362F",margin:"0 0 12px",lineHeight:1.6}},
+      !caseMode&&calc.total>0&&h("div",{style:{fontSize:12,color:"#3C362F",margin:"0 0 12px",lineHeight:1.6}},
         "設計費總額 NT$"+HB_money(calc.total)+"（未稅）"+(calc.raw<50000?"　坪數試算 NT$"+HB_money(calc.raw)+"，未達最低收費 50,000":"")),
-      lab("期別（設計合約 30／30／30／10）"),
-      rows.length===0?h("p",{style:{fontSize:12,color:s.inkSoft,margin:"4px 0 12px"}},"填入坪數後會自動排出四期款項。"):
+      lab(caseMode?"期別（依工程合約）":"期別（設計合約 30／30／30／10）"),
+      rows.length===0?h("p",{style:{fontSize:12,color:s.inkSoft,margin:"4px 0 12px"}},caseMode?"這個案件的工程合約還沒有期款，請先到合約填寫付款辦法。":"填入坪數後會自動排出四期款項。"):
       rows.map((r,i)=>h("div",{key:i,style:{border:"1px solid "+(r.paid?"#D9B8A6":"#E3E9E2"),background:r.paid?"#FBF8F2":"#fff",borderRadius:8,padding:"8px 10px",margin:"4px 0 8px"}},
         h("div",{style:{display:"flex",gap:8,alignItems:"center"}},
           h("label",{style:{display:"flex",alignItems:"center",gap:4,fontSize:13,whiteSpace:"nowrap",cursor:"pointer",color:r.paid?"#B4573A":s.inkSoft}},
@@ -9340,7 +9345,8 @@ function HbDesignFeeForm({onCancel,onSave,projects,batch,markIdx,initial,report}
           h("select",{value:r.method||"remit","aria-label":"付款方式",onChange:e=>upd(i,"method",e.target.value),style:{...el,marginBottom:0,width:100}},
             [["remit","匯款"],["cash","現金"],["check","支票"]].map(([v,t])=>h("option",{key:v,value:v},t)))))),
       rows.length>0&&h("div",{style:{display:"flex",justifyContent:"space-between",fontSize:12,color:s.inkSoft,margin:"2px 0 12px"}},
-        h("span",null,"已收 NT$"+HB_money(paidSum)),h("span",null,"四期合計 NT$"+HB_money(allSum))),
+        h("span",null,"已收 NT$"+HB_money(paidSum)),h("span",null,(caseMode?rows.length+" 期":"四期")+"合計 NT$"+HB_money(allSum))),
+      caseMode&&h("button",{type:"button",onClick:()=>setRows(rs=>[...rs,{name:"",amount:"",paid:!1,date:"",method:defMethod}]),style:{...ll,width:"100%",margin:"0 0 10px",padding:"8px 0",fontSize:13}},"＋ 新增期別（追加款等）"),
       h("div",{style:{display:"flex",gap:10,marginTop:6}},
         h("button",{onClick:onCancel,style:{...ll,flex:1}},"取消"),
         h("button",{disabled:!valid,onClick:save,style:{...Dl,flex:1,opacity:valid?1:.5}},newlyCount>0?"儲存並列印收據":"儲存")))));
@@ -9406,6 +9412,12 @@ function HbReceiptsHub({onBack,notify,projects,embedProject=null}){
       let hit=null,hitIdx=-1;
       (batches||[]).filter(epHit).forEach(b=>{if(hit||!HB_isDesignBatch(b))return;let k=(b.periods||[]).findIndex(pp=>pp&&pp.paid===false&&(pp.name||"").trim()===st.name);if(k>=0){hit=b;hitIdx=k}});
       setDfForm(hit?{batch:hit,markIdx:hitIdx,pid:EP.id}:{initial:epInit,pid:EP.id});return}
+    {let cs=HB_caseStages(HB_receiptSuggest(EP,epContracts||[],batches,null).list);
+     let hit=null,hitIdx=-1;
+     (batches||[]).filter(epHit).forEach(b=>{if(hit||!HB_isCaseBatch(b))return;let k=(b.periods||[]).findIndex(pp=>pp&&pp.paid===false&&(pp.name||"").trim()===st.name);if(k>=0){hit=b;hitIdx=k}});
+     if(hit){setDfForm({batch:hit,markIdx:hitIdx,pid:EP.id});return}
+     let mi=cs.findIndex(x=>x.name===st.name);
+     if(cs.length&&mi>=0&&!(batches||[]).filter(epHit).some(HB_isCaseBatch)){setDfForm({initial:{...epInit,projectId:EP.id},pid:EP.id,stages:cs,markIdx:mi});return}}
     setCreating({periods:[{name:st.name,amount:st.amount!=null?st.amount:""}]})};
   let payRemind=st=>{
     if(!window.HB_wbNewTask){notify("請在首頁工作台使用提醒");return}
@@ -9424,6 +9436,14 @@ function HbReceiptsHub({onBack,notify,projects,embedProject=null}){
       q.from("sitelog_receipts").select("project_id,site_address,periods")]);
     let sg=HB_receiptSuggest(proj,cs||[],bs||[],rp.amount);
     let ci=proj&&proj.clientInfo||{};
+    if(sg.pick&&!/設計費/.test(sg.pick.name||"")){
+      let ad=((proj&&proj.address)||"").replace(/\s/g,"");
+      let mineB=(batches||[]).filter(b=>HB_isCaseBatch(b)&&(b.project_id===pid||(ad&&(b.site_address||"").replace(/\s/g,"")===ad)));
+      let hb=null,hi=-1;mineB.forEach(b=>{if(hb)return;let k=(b.periods||[]).findIndex(pp=>pp&&pp.paid===false&&(pp.name||"").trim()===sg.pick.name);if(k>=0){hb=b;hi=k}});
+      if(hb){setDfForm({batch:hb,markIdx:hi,rp,pid:pid||null});return}
+      let cs=HB_caseStages(sg.list),mi=cs.findIndex(x=>x.name===sg.pick.name);
+      if(!mineB.length&&cs.length&&mi>=0){setDfForm({rp,pid:pid||null,stages:cs,markIdx:mi,initial:{clientName:(ci.name||"").trim()||(sg.contract&&sg.contract.party_a_name)||(proj?proj.name:"")||rp.line_name||"",siteAddress:(proj&&proj.address)||(sg.contract&&sg.contract.design_location)||"",projectId:pid||null}});return}
+    }
     if(sg.pick&&/設計費/.test(sg.pick.name||"")){
       let ad=((proj&&proj.address)||"").replace(/\s/g,"");
       let hit=null,hitIdx=-1;
@@ -9529,7 +9549,7 @@ function HbReceiptsHub({onBack,notify,projects,embedProject=null}){
     if(newly.length){
       let ok=HB_openReceiptPrint(HB_dfVals({client_name:v.clientName,site_address:v.siteAddress,payment_method:rec.payment_method,receipt_date:rec.receipt_date,periods:v.periods},newly,true));
       notify(ok?"已儲存，收據 PDF 已開啟":"已儲存，請按清單上的期別列印收據");
-    }else notify("已儲存設計費收據");
+    }else notify("已儲存收據");
   };
   return u.default.createElement("div",{className:"hb-archive hb-dossier"+(EP?" hb-rc-embed":""),style:{minHeight:EP?0:"100dvh",fontFamily:"'Noto Sans TC', sans-serif",color:"#1C1B18"},
     onClick:()=>hbSetMenu(null)},
@@ -9636,7 +9656,7 @@ function HbReceiptsHub({onBack,notify,projects,embedProject=null}){
             return u.default.createElement("li",{key:b.id,className:"hb-dosItem"},
               u.default.createElement("span",{className:"hb-dosNo"},String(bi+1).padStart(2,"0")),
               u.default.createElement("div",{className:"hb-dosBody"},
-                u.default.createElement("div",{className:"hb-dosName"},b.client_name,periods.some(pp=>/設計費/.test(pp.name||""))&&u.default.createElement("span",{style:{marginLeft:10,fontSize:12,fontWeight:400,color:"#B4573A",border:"1px solid #D9B8A6",borderRadius:999,padding:"1px 8px",verticalAlign:"middle"}},"設計費")),
+                u.default.createElement("div",{className:"hb-dosName"},b.client_name,HB_isCaseBatch(b)&&u.default.createElement("span",{style:{marginLeft:10,fontSize:12,fontWeight:400,color:"#2E4A3C",border:"1px solid #C9D3CB",borderRadius:4,padding:"0 6px"}},"工程款"),periods.some(pp=>/設計費/.test(pp.name||""))&&u.default.createElement("span",{style:{marginLeft:10,fontSize:12,fontWeight:400,color:"#B4573A",border:"1px solid #D9B8A6",borderRadius:999,padding:"1px 8px",verticalAlign:"middle"}},"設計費")),
                 u.default.createElement("div",{className:"hb-dosMeta"},
                   (b.site_address||"—")+"　·　"+(isD?"已收 "+paidList.length+"／"+periods.length+" 期　·　總額 NT$ "+HB_money(allTotal):periods.length+" 筆款項")),
                 !EP&&u.default.createElement("label",{className:"hb-vrProj",title:"這筆收據屬於哪個案件"},
@@ -9675,8 +9695,11 @@ function HbReceiptsHub({onBack,notify,projects,embedProject=null}){
           }))
       )),
 
-    pickType&&u.default.createElement(HbReceiptTypePicker,{onCancel:()=>setPickType(!1),onPick:k=>{setPickType(!1);k==="design"?setDfForm(epInit?{initial:epInit,pid:EP.id}:{}):setCreating(!0)}}),
-    dfForm&&u.default.createElement(HbDesignFeeForm,{key:(dfForm.batch?dfForm.batch.id:"new")+"-"+(dfForm.markIdx??"")+"-"+(dfForm.rp?dfForm.rp.id:""),batch:dfForm.batch||null,markIdx:dfForm.markIdx,initial:dfForm.initial,report:dfForm.rp||null,projects:projects||[],onCancel:()=>setDfForm(null),onSave:saveDesign}),
+    pickType&&u.default.createElement(HbReceiptTypePicker,{onCancel:()=>setPickType(!1),onPick:k=>{setPickType(!1);if(k==="design"){setDfForm(epInit?{initial:epInit,pid:EP.id}:{});return}
+      let cs=EP&&epContracts?HB_caseStages(HB_receiptSuggest(EP,epContracts,batches,null).list):[];
+      if(cs.length&&!(batches||[]).filter(epHit).some(HB_isCaseBatch)){setDfForm({initial:{...epInit,projectId:EP.id},pid:EP.id,stages:cs,markIdx:-1});return}
+      setCreating(!0)}}),
+    dfForm&&u.default.createElement(HbDesignFeeForm,{key:(dfForm.batch?dfForm.batch.id:"new")+"-"+(dfForm.markIdx??"")+"-"+(dfForm.rp?dfForm.rp.id:""),batch:dfForm.batch||null,markIdx:dfForm.markIdx,initial:dfForm.initial,report:dfForm.rp||null,stages:dfForm.stages||null,projects:projects||[],onCancel:()=>setDfForm(null),onSave:saveDesign}),
     creating&&u.default.createElement(HbReceiptForm,{initial:epInit?{...epInit,paymentMethod:"remit",isNew:!0,...(creating&&creating.periods?{periods:creating.periods}:{})}:undefined,onCancel:()=>setCreating(!1),onCreate:v=>createBatch(EP&&!v.projectId?{...v,projectId:EP.id}:v),projects:projects||[]}),
     fromRp&&u.default.createElement(HbReceiptForm,{key:"rp"+fromRp.rp.id,initial:fromRp.initial,report:fromRp.rp,suggest:fromRp.suggest,onCancel:()=>setFromRp(null),onCreate:createFromReport,projects:projects||[]}),
     editing&&u.default.createElement(HbReceiptForm,{key:editing.id,initial:toVals(editing),onCancel:()=>setEditing(null),onCreate:updateBatch,projects:projects||[]})
