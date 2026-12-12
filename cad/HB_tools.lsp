@@ -17,6 +17,7 @@
 ;;;   10. 填材質            選材質（WD01 柚木木皮…）→ 點區域內部填充，材質代碼記在填充上
 ;;;   11. 材質自動標注      框選整張立面 → 每種材質自動拉引線標「代碼 名稱」
 ;;;   12. 立面框架          點房間內部 → 每面牆自動出立面框架（尺寸、高程、索引）
+;;;                         並從平面投影櫃子／家電／門框位置：投影線＋連續尺寸
 ;;;   13. 圖庫管理器        家具／門窗／立面圖塊，分類挑選後放置
 ;;;
 ;;;  安裝：APPLOAD → 啟動組（Startup Suite）→ 加入這個檔案
@@ -2497,8 +2498,92 @@
             (hb:pt+ (hb:pt+ c nn (* -1.1 th)) u (* -0.8 th))
             lay))
 
-;;; 畫一張立面。o＝地坪線左端
-(defun hb:elev-draw (o len hgt L th / x0 y0 x1 wt fs wl cl dl tl ty)
+;;; ==========================================================
+;;;  平面投影：找出牆前面（靠牆 20 公分內）的櫃子、家電、門框、牆角等的左右邊，
+;;;  回傳它們在立面上的位置（從牆左端量起，公分）。
+;;;  整張平面做成圖塊也可以：會暫時炸開複本來看，看完就刪，原圖不動。
+;;; ==========================================================
+(defun hb:pj-uv (p / ax ay)
+  (setq ax (- (car p) (car hb:*pj-a*)) ay (- (cadr p) (cadr hb:*pj-a*)))
+  (list (+ (* ax (car hb:*pj-d*)) (* ay (cadr hb:*pj-d*)))
+        (- (* ax (cadr hb:*pj-d*)) (* ay (car hb:*pj-d*)))))
+
+;;; 點的清單 → (u最小 u最大 v最小 v最大)
+(defun hb:pj-ext (pts / uv r)
+  (foreach p pts
+    (setq uv (hb:pj-uv p))
+    (setq r (if r (list (min (car r) (car uv)) (max (cadr r) (car uv)) (min (caddr r) (cadr uv)) (max (cadddr r) (cadr uv)))
+                  (list (car uv) (car uv) (cadr uv) (cadr uv)))))
+  r)
+
+(defun hb:obox-pts (o / mn mx r a b)
+  (setq r (vl-catch-all-apply 'vla-GetBoundingBox (list o 'mn 'mx)))
+  (if (not (vl-catch-all-error-p r))
+    (progn (setq a (vlax-safearray->list mn) b (vlax-safearray->list mx))
+           (list (list (car a) (cadr a)) (list (car b) (cadr a)) (list (car b) (cadr b)) (list (car a) (cadr b))))))
+
+;;; 線、聚合線、弧、圓、橢圓、雲形線：沿線取點
+(defun hb:curve-pts (o / a b n st i lst p)
+  (setq a (vl-catch-all-apply 'vlax-curve-getStartParam (list o))
+        b (vl-catch-all-apply 'vlax-curve-getEndParam (list o)))
+  (if (not (or (vl-catch-all-error-p a) (vl-catch-all-error-p b) (null a) (null b)))
+    (progn
+      (setq n (if (wcmatch (vla-get-ObjectName o) "*Polyline*") (max 1 (fix (* 2 (- b a)))) 8))
+      (setq st (/ (- b a) n) i 0)
+      (repeat (1+ n)
+        (setq p (vl-catch-all-apply 'vlax-curve-getPointAtParam (list o (+ a (* i st)))))
+        (if (and p (not (vl-catch-all-error-p p))) (setq lst (cons p lst)))
+        (setq i (1+ i)))
+      lst)))
+
+(defun hb:pj-consider (x / L)
+  (setq L hb:*pj-L*)
+  (if (and x (> (nth 3 x) 0.5) (> (nth 2 x) -30.0) (< (nth 2 x) 20.0)
+           (> (nth 1 x) 0.0) (< (nth 0 x) L)
+           (< (- (min (nth 1 x) L) (max (nth 0 x) 0.0)) (* 0.9 L))        ; 整面牆的線不算
+           (>= (max (- (nth 1 x) (nth 0 x)) (- (nth 3 x) (nth 2 x))) 15.0)) ; 太小的細節不算
+    (setq hb:*pj-u* (cons (max (nth 0 x) 0.0) (cons (min (nth 1 x) L) hb:*pj-u*)))))
+
+(defun hb:pj-visit (o lvl / nm x sub L dp)
+  (setq nm (vla-get-ObjectName o) L hb:*pj-L* dp hb:*pj-dep*)
+  (cond
+    ((= nm "AcDbBlockReference")
+     (setq x (hb:pj-ext (hb:obox-pts o)))
+     (cond
+       ((null x) nil)
+       ((or (< (nth 1 x) -30.0) (> (nth 0 x) (+ L 30.0)) (< (nth 3 x) -30.0) (> (nth 2 x) (+ dp 30.0))) nil)
+       ;; 整個圖塊都在牆前面 → 當成一件（櫃子、冰箱、馬桶…）
+       ((and (>= (nth 0 x) -30.0) (<= (nth 1 x) (+ L 30.0)) (>= (nth 2 x) -30.0) (<= (nth 3 x) (+ dp 30.0)))
+        (hb:pj-consider x))
+       ;; 比牆前面大（整張平面做成圖塊）→ 暫時炸開複本往裡面找
+       ((< lvl 8)
+        (setq sub (vl-catch-all-apply 'vlax-invoke (list o 'Explode)))
+        (if (vl-catch-all-error-p sub)
+          (hb:pj-consider x)
+          (foreach s sub
+            (vl-catch-all-apply 'hb:pj-visit (list s (1+ lvl)))
+            (vl-catch-all-apply 'vla-Delete (list s)))))))
+    ((wcmatch (strcase (vla-get-Layer o)) "*尺寸*,*DIM*,*文字*,*TEXT*,DEFPOINTS,*標註*,Z-投影線") nil)
+    (T (hb:pj-consider (hb:pj-ext (hb:curve-pts o))))))
+
+;;; a、b＝牆的左端、右端（WCS）。回傳排好的位置清單（不含兩端）
+(defun hb:proj-ulist (a b / ss i L out)
+  (setq L (distance a b))
+  (setq hb:*pj-a* a hb:*pj-L* L hb:*pj-dep* 90.0 hb:*pj-u* nil
+        hb:*pj-d* (list (/ (- (car b) (car a)) L) (/ (- (cadr b) (cadr a)) L)))
+  (if (setq ss (ssget "_X" '((0 . "INSERT,LINE,LWPOLYLINE,POLYLINE,ARC,CIRCLE,ELLIPSE,SPLINE") (410 . "Model"))))
+    (progn
+      (setq i 0)
+      (repeat (sslength ss)
+        (vl-catch-all-apply 'hb:pj-visit (list (vlax-ename->vla-object (ssname ss i)) 0))
+        (setq i (1+ i)))))
+  (foreach u (vl-sort hb:*pj-u* '<)
+    (if (and (> u 3.0) (< u (- L 3.0)) (or (null out) (> (- u (car out)) 3.0)))
+      (setq out (cons u out))))
+  (reverse out))
+
+;;; 畫一張立面。o＝地坪線左端。ulist＝平面投影來的位置（nil＝不投影）
+(defun hb:elev-draw (o len hgt L th ulist / x0 y0 x1 wt fs wl cl dl tl ty pl prev dy)
   (setq x0 (car o) y0 (cadr o) x1 (+ x0 len) wt 12.0 fs 15.0)
   (setq wl (hb:mklay "A-牆" 7 T) cl (hb:mklay "I-天花" 6 T)
         dl (hb:mklay "D-尺寸" 1 T) tl (hb:mklay "T-文字" 7 T))
@@ -2506,17 +2591,30 @@
   (hb:rect-solid (- x0 wt) y0 x0 (+ y0 hgt) wl)                 ; 左牆
   (hb:rect-solid x1 y0 (+ x1 wt) (+ y0 hgt) wl)                 ; 右牆
   (hb:ln (list x0 (+ y0 hgt)) (list x1 (+ y0 hgt)) cl)          ; 天花線
+  ;; 從平面投影來的位置：淡灰投影線（不出圖）＋一排連續尺寸
+  (setq dy 3.0)
+  (if ulist
+    (progn
+      (setq pl (hb:mklay "Z-投影線" 8 nil))
+      (foreach u ulist (hb:ln (list (+ x0 u) y0) (list (+ x0 u) (+ y0 hgt)) pl))
+      (setvar "CLAYER" dl)
+      (setq prev 0.0)
+      (foreach u (append ulist (list len))
+        (command "_.DIMLINEAR" "_non" (hb:u (list (+ x0 prev) y0)) "_non" (hb:u (list (+ x0 u) y0))
+                 "_H" "_non" (hb:u (list (+ x0 prev) (- y0 fs (* 3.0 th)))))
+        (setq prev u))
+      (setq dy 6.0)))
   (setvar "CLAYER" dl)
-  (command "_.DIMLINEAR" "_non" (hb:u (list x0 y0)) "_non" (hb:u (list x1 y0)) "_H" "_non" (hb:u (list x0 (- y0 fs (* 3.0 th)))))
+  (command "_.DIMLINEAR" "_non" (hb:u (list x0 y0)) "_non" (hb:u (list x1 y0)) "_H" "_non" (hb:u (list x0 (- y0 fs (* dy th)))))
   (command "_.DIMLINEAR" "_non" (hb:u (list x1 y0)) "_non" (hb:u (list x1 (+ y0 hgt))) "_V" "_non" (hb:u (list (+ x1 wt (* 3.0 th)) y0)))
   (hb:tx (list (- x0 wt (* 0.8 th)) y0) "FL ±0" (* 0.8 th) "R" tl)
   (hb:tx (list (- x0 wt (* 0.8 th)) (+ y0 hgt)) (strcat "CH +" (rtos hgt 2 0)) (* 0.8 th) "R" tl)
-  (setq ty (- y0 fs (* 7.5 th)))
+  (setq ty (- y0 fs (* (+ dy 4.5) th)))
   (hb:tx (list (/ (+ x0 x1) 2.0) ty) (strcat "立面 " L) (* 1.5 th) "C" tl)
   (hb:ln (list (- (/ (+ x0 x1) 2.0) (* 4.0 th)) (- ty (* 1.2 th)))
          (list (+ (/ (+ x0 x1) 2.0) (* 4.0 th)) (- ty (* 1.2 th))) tl))
 
-(defun hb:elev (/ p p1 p2 walls hgt th base x gap k L lay)
+(defun hb:elev (/ p p1 p2 walls hgt th base x gap k L lay pj uls ul)
   (hb:begin '("CMDECHO" "OSMODE" "CLAYER"))
   (setvar "CMDECHO" 0)
   (initget "T")
@@ -2537,6 +2635,15 @@
       (initget 6)
       (setq hgt (getreal (strcat "\n天花板高度（公分）<" (hb:get "HB_CH" "280") ">：")))
       (if hgt (setenv "HB_CH" (rtos hgt 2 1)) (setq hgt (atof (hb:get "HB_CH" "280"))))
+      (initget "Y N")
+      (setq pj (getkword (strcat "\n從平面投影櫃子、家電、門框的位置？[是(Y)/否(N)] <" (hb:get "HB_PROJ" "Y") ">：")))
+      (if pj (setenv "HB_PROJ" pj) (setq pj (hb:get "HB_PROJ" "Y")))
+      (if (= pj "Y")
+        (progn
+          (hb:say "從平面找位置中……")
+          (hb:undo-start)
+          (setq uls (mapcar '(lambda (ed) (hb:proj-ulist (car ed) (cadr ed))) walls))
+          (hb:undo-end)))
       (if (setq base (getpoint "\n點立面要放的位置（第一張的地坪左端）："))
         (progn
           (setvar "OSMODE" 0)
@@ -2548,7 +2655,8 @@
                         (strcase (hb:get "HB_ELEVL" "A"))
                         (chr (+ 65 (rem k 26)))))
             (if (> (length walls) 1) (hb:elev-mark ed L th lay))
-            (hb:elev-draw (list x (cadr base)) (distance (car ed) (cadr ed)) hgt L th)
+            (setq ul (nth k uls))
+            (hb:elev-draw (list x (cadr base)) (distance (car ed) (cadr ed)) hgt L th ul)
             (setq x (+ x (distance (car ed) (cadr ed)) gap) k (1+ k)))
           (if (= (length walls) 1)
             (setenv "HB_ELEVL" (chr (1+ (ascii (strcase (hb:get "HB_ELEVL" "A")))))))
@@ -2677,7 +2785,7 @@
   (setq fn (strcat (getvar "TEMPPREFIX") "HB_tools.dcl"))
   (setq f (open fn "w"))
   (foreach s
-    '("hb_main : dialog { label = \"赫柏工具  HERFULSINS（第 24 版）\";"
+    '("hb_main : dialog { label = \"赫柏工具  HERFULSINS（第 25 版）\";"
       " : text { label = \"點按鈕就好，不用記指令。下次只要輸入 HB 打開這裡。\"; }"
       " : spacer { height = 0.5; }"
       " : boxed_column { label = \"出 PDF（A3 橫式、1:1、存到 PDF_OUTPUT）\";"
@@ -2914,5 +3022,5 @@
       ((= act 35) (hb:set-matcsv))))
   (princ))
 
-(princ "\n【赫柏】赫柏工具（第 24 版）已載入。輸入 HB 打開面板。（新增：填材質、材質自動標注、立面框架、圖庫管理器）")
+(princ "\n【赫柏】赫柏工具（第 25 版）已載入。輸入 HB 打開面板。（新增：立面框架會從平面投影櫃子、家電、門框位置）")
 (princ)
