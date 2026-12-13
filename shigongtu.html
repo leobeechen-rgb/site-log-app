@@ -2516,7 +2516,7 @@ function projHTML(){
   <section class="sec"><h3>案件檔</h3><p class="mut">案件自動存在這台裝置的瀏覽器裡。換電腦或備份時，用「匯出案件檔」存成 .json。</p>
   <div class="acts" style="margin-bottom:6px"><button class="btn" data-act="projList">案件列表</button><button class="btn" data-act="projNew">新案件</button></div>
   <div class="acts" style="margin-bottom:6px"><button class="btn" data-act="projExport">匯出案件檔</button><button class="btn" data-act="projImport">匯入案件檔</button></div>
-  <div class="acts"><button class="btn" data-act="sample">開啟範例案件</button></div></section>
+  <div class="acts" style="margin-bottom:6px"><button class="btn" data-act="sample">開啟範例案件</button></div><button class="btn dng full" data-act="projClear">清空圖面（保留案件資料）</button></section>
   <section class="sec"><h3>DXF 圖層</h3><p class="fine" style="margin:0">匯出的 DXF 以 mm 為單位、1:1 繪製，圖框依比例放大。圖層：A-WALL 牆、A-WALL-NEW 新作牆、A-DOOR 門窗、F-FLOOR 地坪、C-CEIL 天花、E-LAMP 燈具、E-SWITCH 開關、E-CIRCUIT 迴路、E-POWER 插座、E-WEAK 弱電、P-PLUMB 給排水、CAB 櫃體、DIM 尺寸、TEXT 文字、0-FRAME 圖框。中文字使用 chineset.shx 大字體。</p></section>`;
 }
 
@@ -2660,6 +2660,7 @@ async function act(a,el){
   case 'calibApply':applyCalib();break;case 'calibCancel':calibPending=null;setTool('select');cur.tab='sheet';renderPanel();break;
   case 'bgToggle':P.bg.hidden=!P.bg.hidden;commit();render();renderPanel();break;
   case 'bgRemove':if(await ask('移除底圖？畫好的內容會保留。','移除',true)){P.bg=null;BG=null;saveBG();calibPending=null;commit();setTool('select');cur.tab='sheet';renderPanel();}break;
+  case 'projClear':if(await ask('清空這個案件的所有圖面？CAD、底圖、牆、符號、尺寸、櫃體、木作都會刪除，案件名稱與業主資料會保留。','清空',true)){const n=newProject(P.info.name);Object.assign(P,{walls:[],opens:[],rooms:[],syms:[],lines:[],dims:[],texts:[],cabs:[],woods:[],czones:[],bg:null,sheets:n.sheets});removeCAD();BG=null;saveBG();calibPending=null;cur.sheet='floor';cur.sel=null;cur.cell=null;setTool('select');histReset();saveNow();renderAll();fitView();toast('圖面已清空');}break;
   case 'projNew':if(await ask('建立一個新的空白案件？目前的案件會保留在案件列表裡。','建立')){saveNow();P=newProject('新案件');BG=null;cur.sheet='floor';cur.sel=null;histReset();loadCAD();saveNow();cur.tab='proj';renderAll();fitView();}break;
   case 'sample':{saveNow();P=sampleProject();BG=null;cur.sheet='floor';cur.sel=null;histReset();loadCAD();saveNow();renderAll();fitView();toast('已開啟範例案件');break;}
   case 'projList':openProjList();break;
