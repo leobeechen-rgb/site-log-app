@@ -1453,7 +1453,7 @@ function flattenDXF(doc){
  const emit=(L,arr,closed,M)=>{if(arr.length<4||count>LIM)return;const o=new Array(arr.length);for(let k=0;k<arr.length;k+=2){const q=M(arr[k],arr[k+1]);o[k]=q[0];o[k+1]=q[1];}count+=arr.length/2;pl.push({L,p:o,c:closed?1:0});};
  const walk=(list,M,layerOf,depth,ang,sc)=>{
   for(let idx=0;idx<list.length;idx++){const e=list[idx];if(count>LIM)return;
-   if(gv(e,67)==='1')continue;
+   if(gv(e,67)==='1'||gv(e,60)==='1')continue;
    const Lraw=dxfText(gv(e,8)||'0');const L=layerOf(Lraw);
    switch(e.t){
     case 'LINE':emit(L,[gnum(e,10,0),gnum(e,20,0),gnum(e,11,0),gnum(e,21,0)],0,M);break;
@@ -1471,7 +1471,7 @@ function flattenDXF(doc){
      if(e.t==='ATTRIB'&&(gnum(e,70,0)&1))break;
      const isM=e.t==='MTEXT';let s='';if(isM){for(const[c,v]of e.g)if(c===3)s+=v;s+=gv(e,1)||'';s=mtextPlain(s);}else s=dxfText(gv(e,1)||'');
      if(!s.trim())break;let x=gnum(e,10,0),y=gnum(e,20,0);const h=gnum(e,40,2.5);let r=gnum(e,50,0);let anc='start',bl='alpha';
-     if(isM){const MW=gnum(e,41,0);if(MW>0)s=s.split('\n').map(par=>{let o='',cw=0;for(const ch of par){const w=/[\u2E80-\uFFFF]/.test(ch)?h:h*.6;if(cw+w>MW*1.03&&cw>0){o+='\n';cw=0;}o+=ch;cw+=w;}return o;}).join('\n');}
+     if(isM){const MW=gnum(e,41,0);if(MW>0)s=s.split('\n').map(par=>{let o='',cw=0,prevI=false,prevS=true;const ID=/[\u3400-\u9FFF]/;for(const tk of (par.match(/[\u3400-\u9FFF]|[^\s\u3400-\u9FFF]+|\s+/g)||[])){const sp=/^\s+$/.test(tk),isI=ID.test(tk);let w=0;for(const ch of tk)w+=/[\u2E80-\uFFFF]/.test(ch)?h:h*.55;if(!sp&&cw>0&&cw+w>MW*1.1&&(prevS||(prevI&&isI))){o=o.replace(/\s+$/,'')+'\n';cw=0;}if(!(cw===0&&sp)){o+=tk;cw+=w;}prevS=sp;prevI=isI;}return o;}).join('\n');}
      if(isM){const ap=gnum(e,71,1);anc=['start','middle','end'][(ap-1)%3];bl=ap<=3?'top':ap<=6?'mid':'alpha';const dx=gv(e,11);if(dx!=null&&gv(e,50)==null)r=Math.atan2(gnum(e,21,0),gnum(e,11,1))*180/Math.PI;}
      else{const hj=gnum(e,72,0),vj=gnum(e,73,0);if(hj||vj){x=gnum(e,11,x);y=gnum(e,21,y);}anc=hj===1||hj===4?'middle':hj===2?'end':'start';bl=vj===3?'top':vj===2||hj===4?'mid':'alpha';}
      const q=M(x,y);tx.push({L,x:q[0],y:q[1],h:h*sc,r:r+ang,s,a:anc,b:bl});break;}
@@ -1605,7 +1605,7 @@ const R2D=180/Math.PI;
 function dwgToDoc(db){
  const G=(t,pairs)=>({t,g:pairs.filter(p=>p[1]!=null&&p[1]!==undefined).map(([c,v])=>[c,String(v)])});
  const ext=e=>e.extrusionDirection&&e.extrusionDirection.z<0?[[230,-1]]:[];
- const conv=(e,out)=>{const L=[[8,e.layer||'0']];
+ const conv=(e,out)=>{const L=[[8,e.layer||'0'],[60,(e.isVisible===false||e.invisible===true||e.invisible===1)?1:0]];
   switch(e.type){
    case 'LINE':out.push(G('LINE',[...L,[10,e.startPoint.x],[20,e.startPoint.y],[11,e.endPoint.x],[21,e.endPoint.y]]));break;
    case 'LWPOLYLINE':{const g=[...L,[70,((e.flag||0)&512)?1:0]];(e.vertices||[]).forEach(v=>{g.push([10,v.x],[20,v.y],[42,v.bulge||0]);});out.push(G('LWPOLYLINE',g));break;}
