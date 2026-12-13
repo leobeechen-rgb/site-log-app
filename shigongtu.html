@@ -1515,7 +1515,7 @@ async function importCAD(f){
  const ins=parseInt(doc.hdr.$INSUNITS||'0',10);const cb=cadCoreBB(g);const span=Math.max(cb[2]-cb[0],cb[3]-cb[1]);
  const unit=CAD_UNITS[ins]||(span>6000?.1:span<60?100:1);
  const used=new Set([...g.pl.map(o=>o.L),...g.tx.map(t=>t.L)]);const lay=[...used].sort((a,b)=>a.localeCompare(b,'zh-Hant')).map(nm=>({n:nm,on:doc.layers.has(nm)?doc.layers.get(nm).on:true}));
- if(P.bg&&await ask('這個案件已經有一張舊的底圖（之前上傳的圖片或 PDF）。\n\n匯入 CAD 後兩張會疊在一起，要把舊底圖移除嗎？畫好的內容會保留。','移除舊底圖',true)){P.bg=null;BG=null;saveBG();calibPending=null;}
+ const hadBg=!!P.bg;if(hadBg){P.bg=null;BG=null;saveBG();calibPending=null;}
  const pb=planBoundsNoCad();const ox=pb?pb[0]-cb[0]*unit:-cb[0]*unit,oy=pb?pb[1]-cb[1]*unit:-cb[1]*unit;
  CADG=g;cadIndex=null;cadPathCache=null;
  P.cad={name:f.name,unit,unitAuto:!CAD_UNITS[ins],ox:r1(ox),oy:r1(oy),print:true,ink:'k',layers:lay,core:cb};
@@ -1524,7 +1524,7 @@ async function importCAD(f){
  P.sheets.filter(s=>!isDet(s)).forEach(sh=>fitPlanFrame(sh,true));commit();
  cur.tab='sheet';openPanel();renderAll();fitView();
  const nPts=g.pl.reduce((a,o)=>a+o.p.length/2,0);
- toast(`已匯入 ${f.name}：${lay.length} 個圖層${g.trunc?'（檔案太大，只讀入一部分）':''}。請確認單位是否正確`,5000);
+ toast(`已匯入 ${f.name}${hadBg?'，舊底圖已自動移除':''}${g.trunc?'（檔案太大，只讀入一部分）':''}`,5000);
  console.log('CAD import',nPts,'pts',g.tx.length,'texts');
 }
 function planBoundsNoCad(){const keep=P.cad;P.cad=null;const b=planBounds();P.cad=keep;return b;}
