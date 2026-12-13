@@ -949,7 +949,7 @@ const isDet=sh=>!!sh&&(sh.kind==='cab'||sh.kind==='wood');
 function woodTitle(w){return `${w.tag} ${w.name}`;}
 function woodDefaults(t){
  const spec=Object.fromEntries(WOOD_SPEC[t].map(([k,,v])=>[k,v]));
- if(t==='wall')return{type:t,name:'電視主牆',W:300,H:260,T:3,base:8,groove:.5,divX:'100,100,100',divY:'',ops:[{x:90,y:90,w:120,h:70,label:'電視位'}],spec};
+ if(t==='wall')return{type:t,name:'牆面造型',W:300,H:260,T:3,base:8,groove:.5,divX:'',divY:'',ops:[],spec};
  if(t==='ceil')return{type:t,name:'間接照明天花',style:'cove',slab:300,ceil:270,low:255,band:45,lip:10,cove:15,bw:18,bd:15,spec};
  return{type:t,name:'房門',W:90,H:210,T:12,fw:4.5,lt:4,style:'flat',grooves:3,hinge:'L',swing:'in',handle:'水平把手',spec};
 }
@@ -2320,7 +2320,7 @@ function renderSheets(){
  const cabOn=sh.kind==='cab';
  h+=cabs.length?`<button class="nav" data-sheet="${cabOn?sh.id:cabs[0].id}" aria-current="${cabOn}">${ic('cab')}<span>櫃體施工圖</span><code>${cabN} 座</code></button>`:`<button class="nav" data-act="newcab" aria-current="false">${ic('cab')}<span>櫃體施工圖</span><code>＋</code></button>`;
  const woodOn=sh.kind==='wood';
- h+=woods.length?`<button class="nav" data-sheet="${woodOn?sh.id:woods[0].id}" aria-current="${woodOn}">${ic('wood')}<span>木作施工圖</span><code>${woods.length} 張</code></button>`:`<button class="nav" data-act="newwood" data-wt="wall" aria-current="false">${ic('wood')}<span>木作施工圖</span><code>＋</code></button>`;
+ h+=woods.length?`<button class="nav" data-sheet="${woodOn?sh.id:woods[0].id}" aria-current="${woodOn}">${ic('wood')}<span>木作施工圖</span><code>${woods.length} 張</code></button>`:`<button class="nav" data-act="woodPick" aria-current="false">${ic('wood')}<span>木作施工圖</span><code>${cur.woodPick?'－':'＋'}</code></button>`+(cur.woodPick?Object.entries({wall:'牆面造型',ceil:'天花剖面',door:'門片門框'}).map(([k,n])=>`<button class="nav" data-act="newwood" data-wt="${k}" aria-current="false" style="grid-template-columns:1fr;padding:10px 22px 10px 80px;font-size:13.5px"><span>＋ ${n}</span></button>`).join(''):'');
  h+=`<div class="sfoot"><hr><img class="slogo" src="${HERF_LOGO}" alt="赫柏空間設計"><b>HERFULSINS</b><small>INTERIOR DESIGN</small></div>`;
  $('#sheets').innerHTML=h;
  /* tab strip */
@@ -2609,7 +2609,8 @@ async function act(a,el){
   case 'oside':if(o){o.o.side=-(o.o.side||1);commit();render();}break;
   case 'oflip':if(o){o.o.flip=!o.o.flip;commit();render();}break;
   case 'opencab':if(o)gotoSheet('cab-'+o.o.id);break;
-  case 'newwood':{const t=(el&&el.dataset.wt)||'wall';const ns=addWood(t);commit();gotoSheet(ns.id);cur.tab='size';openPanel();renderPanel();toast('已新增'+WOODTYPE[t].n+'，在右側面板輸入尺寸');break;}
+  case 'woodPick':cur.woodPick=!cur.woodPick;renderSheets();break;
+  case 'newwood':{cur.woodPick=false;const t=(el&&el.dataset.wt)||'wall';const ns=addWood(t);commit();gotoSheet(ns.id);cur.tab='size';openPanel();renderPanel();toast('已新增'+WOODTYPE[t].n+'，在右側面板輸入尺寸');break;}
   case 'woodAuto':{const w=woodOfSheet(sh);if(w){sh.scale=woodAutoScale(w);woodFit(sh,w);commit();renderPanel();fitView();}break;}
   case 'woodDel':{const w=woodOfSheet(sh);if(w&&await ask(`刪除 ${w.tag} ${w.name} 這張木作圖？`,'刪除',true)){P.woods=P.woods.filter(x=>x!==w);P.sheets=P.sheets.filter(s=>s.wood!==w.id);cur.sheet='floor';commit();renderAll();fitView();}break;}
   case 'wdOpAdd':{const w=woodOfSheet(sh);if(w){w.ops=w.ops||[];w.ops.push({x:20,y:100,w:40,h:30,label:'開口'});commit();renderPanel();render();}break;}
