@@ -845,8 +845,12 @@ function drawFrame(b,sh,k,rows){
 /* ---------- cabinet drawing ---------- */
 function cabDefaults(){return{W:120,H:240,D:60,kick:10,cols:[{w:60,cells:[{t:'door',h:50,hinge:'L'},{t:'door',h:180,hinge:'L'}]},{w:60,cells:[{t:'door',h:50,hinge:'R'},{t:'door',h:180,hinge:'R'}]}],spec:Object.fromEntries(CAB_SPEC.map(([k,,v])=>[k,v])),sec:0};}
 function cabInner(c){return c.H-c.kick;}
+/* 層板位置（距該格頂部的距離）：有自訂間距就照填的，否則平均分配 */
+function cellShelves(cl){if(!(cl.t==='door'||cl.t==='open'))return[];const L=String(cl.sh||'').split(/[,，、\s]+/).map(parseFloat).filter(v=>Number.isFinite(v)&&v>0);
+ if(L.length){let a=0;const r=[];for(const v of L){a+=v;if(a<cl.h-1)r.push(a);}return r;}const n=cl.n||0;return Array.from({length:n},(_,i)=>cl.h*(i+1)/(n+1));}
+function cellRodY(cl){const sv=cellShelves(cl);return (sv.length?sv[sv.length-1]:0)+6;}
 function cabHW(c){let hinge=0,slide=0,shelf=0,rod=0;c.cols.forEach(col=>col.cells.forEach(cl=>{
- const leaves=cl.t==='door'?(cl.hinge==='LR'?2:1):0;const per=cl.h<=100?2:cl.h<=160?3:4;hinge+=leaves*per;if(cl.t==='drawer')slide++;if(cl.t==='open'||cl.t==='door'&&cl.n)shelf+=cl.n||0;if(cl.t==='hang')rod++;}));return{hinge,slide,shelf,rod};}
+ const leaves=cl.t==='door'?(cl.hinge==='LR'?2:1):0;const per=cl.h<=100?2:cl.h<=160?3:4;hinge+=leaves*per;if(cl.t==='drawer')slide++;shelf+=cellShelves(cl).length;if(cl.t==='hang'||(cl.t==='door'&&cl.rod))rod++;}));return{hinge,slide,shelf,rod};}
 const CAB_WALL=12;function cabPlanY(c,k){return -c.H-24*k;}
 function cabGap(c,k){return (26+6*Math.max(0,c.cols.length-2))*k;}
 function cabBox(c,k){const gap=cabGap(c,k);return{x0:-18*k,y0:cabPlanY(c,k)-c.D-CAB_WALL-6*k,x1:c.W+gap+c.D+12*k,y1:30*k};}
@@ -873,7 +877,7 @@ function buildCab(sh,c){
   const hl=(ax,ay,bx,by,cx2,cy2)=>{b.l([ax,ay],[cx2,cy2],{...st,w:.13,dash:'dash'});b.l([bx,by],[cx2,cy2],{...st,w:.13,dash:'dash'});};
   if(DV){
    switch(cl.t){
-    case 'door':case 'open':{const n=cl.n||0;for(let i=1;i<=n;i++){const yy=y0+hh*i/(n+1);b.rect(x0+TH,yy-TH/2,w-2*TH,TH,{...st,w:.13,fill:'poche'});}
+    case 'door':case 'open':{cellShelves(cl).forEach(o=>{const yy=y0+o;b.rect(x0+TH,yy-TH/2,w-2*TH,TH,{...st,w:.13,fill:'poche'});});if(cl.t==='door'&&cl.rod){const ry=y0+cellRodY(cl);if(ry<y1-10){b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});}}
      break;}
     case 'drawer':{pan();b.rect(x0+TH+1,y0+2,w-2*TH-2,Math.max(1,hh-4),{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});break;}
     case 'hang':{const ry=y0+6;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});break;}
@@ -882,14 +886,14 @@ function buildCab(sh,c){
    }
   }else switch(cl.t){
    case 'door':pan();if(cl.hinge==='LR'){b.l([cx,y0+g],[cx,y1-g],{...st,w:.25});hl(cx,y0,cx,y1,x0,cy);hl(cx,y0,cx,y1,x1,cy);}else if(cl.hinge==='up'){hl(x0,y1,x1,y1,cx,y0);}else if(cl.hinge==='R'){hl(x0,y0,x0,y1,x1,cy);}else hl(x1,y0,x1,y1,x0,cy);
-    if(cl.n>0)for(let i=1;i<=cl.n;i++){const yy=y0+hh*i/(cl.n+1);b.l([x0+TH,yy],[x1-TH,yy],{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});}break;
+    cellShelves(cl).forEach(o=>{const yy=y0+o;b.l([x0+TH,yy],[x1-TH,yy],{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});});break;
    case 'drawer':{pan();const hw=Math.min(w*.36,24);b.l([cx-hw/2,y0+Math.min(4,hh*.2)],[cx+hw/2,y0+Math.min(4,hh*.2)],{...st,w:.35});break;}
-   case 'open':{const n=cl.n||0;for(let i=1;i<=n;i++){const yy=y0+hh*i/(n+1);b.rect(x0+TH,yy-TH/2,w-2*TH,TH,{...st,w:.13,fill:'poche'});}break;}
+   case 'open':{cellShelves(cl).forEach(o=>{const yy=y0+o;b.rect(x0+TH,yy-TH/2,w-2*TH,TH,{...st,w:.13,fill:'poche'});});break;}
    case 'hang':{const ry=y0+6;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});break;}
    case 'appl':{const m=Math.min(2.5,hh*.1);b.rect(x0+m,y0+m,w-2*m,hh-2*m,{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});break;}
    case 'fixed':b.l([x0,y0],[x1,y1],{...st,w:.1,col:'g'});b.l([x1,y0],[x0,y1],{...st,w:.1,col:'g'});break;
   }
-  const lab=cl.label||(DV&&cl.t==='door'?'':CELL[cl.t]);if(lab&&hh*10/S>5.5&&!(DV&&(cl.n||0)>0)){b.t([cx,cy+(cl.t==='hang'?4*k:0)],lab,Math.min(2.2,w*10/S/ (tw(lab,1)+.5)),{L:'CAB',col:'g',anc:'middle',bl:'mid'});}
+  const lab=cl.label||(DV&&cl.t==='door'?'':CELL[cl.t]);if(lab&&hh*10/S>5.5&&!(DV&&(cellShelves(cl).length||cl.rod))){b.t([cx,cy+(cl.t==='hang'?4*k:0)],lab,Math.min(2.2,w*10/S/ (tw(lab,1)+.5)),{L:'CAB',col:'g',anc:'middle',bl:'mid'});}
   y=y1;});
   if(ci>0&&!GAP){let yy=-H;col.cells.forEach(cl=>{const y1=yy+cl.h;if(!cl.noDiv)b.l([x,yy],[x,y1],{...st,w:.4});yy=y1;});}x+=col.w;});
  if(DV&&!GAP){b.l([TH,-H+TH],[TH,-kick-TH],{...st,w:.13});b.l([W-TH,-H+TH],[W-TH,-kick-TH],{...st,w:.13});b.l([TH,-H+TH],[W-TH,-H+TH],{...st,w:.13});b.l([TH,-kick-TH],[W-TH,-kick-TH],{...st,w:.13});}
@@ -897,10 +901,10 @@ function buildCab(sh,c){
  const dy=5*k;let xs=0;const xcum=[0];c.cols.forEach(col=>{xs+=col.w;xcum.push(xs);});
  if(DV){if(c.cols.length>1)for(let i=0;i+1<xcum.length;i++)drawDim(b,[xcum[i],0],[xcum[i+1],0],dy,k,null,RD);
  drawDim(b,[0,0],[W,0],dy+(c.cols.length>1?6*k:0),k,null,RD);}
- const vch=(col,xx,off)=>{let yy=-H;const pts=[yy];col.cells.forEach(cl=>{const n=DV&&(cl.t==='door'||cl.t==='open')?(cl.n||0):0;for(let i=1;i<=n;i++)pts.push(Math.round((yy+cl.h*i/(n+1))*10)/10);yy+=cl.h;pts.push(yy);});if(Math.abs(yy+kick)>.01)pts.push(-kick);pts.push(0);for(let i=0;i+1<pts.length;i++)drawDim(b,[xx,pts[i+1]],[xx,pts[i]],off,k,null,RD);};
+ const vch=(col,xx,off)=>{let yy=-H;const pts=[yy];col.cells.forEach(cl=>{if(DV)cellShelves(cl).forEach(o=>pts.push(Math.round((yy+o)*10)/10));yy+=cl.h;pts.push(yy);});if(Math.abs(yy+kick)>.01)pts.push(-kick);pts.push(0);for(let i=0;i+1<pts.length;i++)drawDim(b,[xx,pts[i+1]],[xx,pts[i]],off,k,null,RD);};
  if(DV){vch(c.cols[0],0,-5*k);drawDim(b,[0,0],[0,-H],-11*k,k,null,RD);
  if(c.cols.length>1)vch(c.cols[c.cols.length-1],W,5*k);
- const sig=col=>JSON.stringify(col.cells.map(cl=>[cl.h,(cl.t==='door'||cl.t==='open')?(cl.n||0):0]));const done=new Set([sig(c.cols[0]),sig(c.cols[c.cols.length-1])]);let lane=1;for(let i=1;i<c.cols.length-1;i++){const sg=sig(c.cols[i]);if(done.has(sg))continue;done.add(sg);vch(c.cols[i],W,(5+6*lane)*k);lane++;}}
+ const sig=col=>JSON.stringify(col.cells.map(cl=>[cl.h,cellShelves(cl)]));const done=new Set([sig(c.cols[0]),sig(c.cols[c.cols.length-1])]);let lane=1;for(let i=1;i<c.cols.length-1;i++){const sg=sig(c.cols[i]);if(done.has(sg))continue;done.add(sg);vch(c.cols[i],W,(5+6*lane)*k);lane++;}}
  const vt=(x0,title,sub)=>{b.t([x0,dy+20*k],title,3,{L:'TEXT',col:'k',anc:'start',bl:'alpha',bold:1});b.t([x0+tw(title,3*k)+2*k,dy+20*k],sub,1.9,{L:'TEXT',col:'g',anc:'start',bl:'alpha'});b.l([x0,dy+21.4*k],[x0+tw(title,3*k),dy+21.4*k],{L:'TEXT',w:.3,col:'k'});};
  vt(0,DV?'尺寸立面圖':'外觀立面圖',(DV?'INTERIOR ELEVATION  1/':'FRONT ELEVATION  1/')+S);
  /* ----- section ----- */
@@ -914,7 +918,7 @@ function buildCab(sh,c){
   if(ri>0&&sc.cells[ri-1].t!=='gap')b.rect(X0,y0-TH/2,D-.8,TH,{...st,w:.13,fill:'poche'});
   if(cl.t==='door'||cl.t==='drawer')b.rect(X0-TH,y0+.2,TH,hh-.4,{...st,w:.25,fill:'w'});
   if(cl.t==='drawer')b.rect(X0+1.5,y0+3,D-8,Math.max(2,hh-6),{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});
-  const n=cl.t==='open'||cl.t==='door'?(cl.n||0):0;for(let i=1;i<=n;i++){const sy=y0+hh*i/(n+1);b.rect(X0+2,sy-TH/2,D-4,TH,{...st,w:.1,fill:'poche'});}
+  cellShelves(cl).forEach(o=>{const sy=y0+o;b.rect(X0+2,sy-TH/2,D-4,TH,{...st,w:.1,fill:'poche'});});if(cl.t==='door'&&cl.rod){const ry=y0+cellRodY(cl);if(ry<y1-10)b.c([X0+D/2,ry],1.3,{...st,w:.25,fill:'w'});}
   if(cl.t==='hang'){b.c([X0+D/2,y0+6],1.3,{...st,w:.25,fill:'w'});}
   if(cl.t==='appl'){const ad=Math.min(D-8,45);b.rect(X0+2,y0+2,ad,Math.max(2,hh-5),{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});}
   yy=y1;});
@@ -2430,12 +2434,12 @@ function cabPreview(c){
  let x=0;c.cols.forEach(col=>{let y=0;if(x>0)e+=`<line x1="${x}" y1="0" x2="${x}" y2="${H-kick}" stroke="currentColor" stroke-width="${sw}"/>`;col.cells.forEach((cl,ri)=>{if(ri>0)e+=`<line x1="${x}" y1="${y}" x2="${x+col.w}" y2="${y}" stroke="currentColor" stroke-width="${sw}"/>`;const cx=x+col.w/2;
   if(cl.t==='door'&&cl.hinge==='LR')e+=`<line x1="${cx}" y1="${y+1.5}" x2="${cx}" y2="${y+cl.h-1.5}" stroke="currentColor" stroke-width="${sw*.7}"/>`;
   if(cl.t==='drawer')e+=`<line x1="${cx-col.w*.16}" y1="${y+Math.min(5,cl.h*.2)}" x2="${cx+col.w*.16}" y2="${y+Math.min(5,cl.h*.2)}" stroke="currentColor" stroke-width="${sw}"/>`;
-  if(cl.t==='open'){e+=`<rect x="${x+1}" y="${y+1}" width="${col.w-2}" height="${cl.h-2}" fill="currentColor" opacity=".06"/>`;for(let i=1;i<=(cl.n||0);i++){const yy=y+cl.h*i/((cl.n||0)+1);e+=`<line x1="${x+1}" y1="${yy}" x2="${x+col.w-1}" y2="${yy}" stroke="currentColor" stroke-width="${sw}"/>`;}}
+  if(cl.t==='open'){e+=`<rect x="${x+1}" y="${y+1}" width="${col.w-2}" height="${cl.h-2}" fill="currentColor" opacity=".06"/>`;for(const o of cellShelves(cl)){const yy=y+o;e+=`<line x1="${x+1}" y1="${yy}" x2="${x+col.w-1}" y2="${yy}" stroke="currentColor" stroke-width="${sw}"/>`;}}
   if(cl.t==='hang')e+=`<line x1="${x+3}" y1="${y+6}" x2="${x+col.w-3}" y2="${y+6}" stroke="currentColor" stroke-width="${sw*1.4}"/>`;
   y+=cl.h;});x+=col.w;});
  const el=`<svg viewBox="${-pad} ${-pad} ${W+pad*2} ${H+pad*2}" aria-label="正立面預覽">${e}</svg>`;
  const sc=c.cols[c.sec||0]||c.cols[0];let s2=`<rect x="0" y="0" width="${D}" height="${H}" fill="#fff" stroke="currentColor" stroke-width="${sw*1.4}"/><rect x="-4" y="0" width="4" height="${H}" fill="currentColor" opacity=".25"/><line x1="0" y1="${H-kick}" x2="${D}" y2="${H-kick}" stroke="currentColor" stroke-width="${sw}"/>`;
- let yy=0;sc.cells.forEach((cl,ri)=>{if(ri>0)s2+=`<line x1="0" y1="${yy}" x2="${D}" y2="${yy}" stroke="currentColor" stroke-width="${sw}"/>`;for(let i=1;i<=(cl.n||0);i++){const y2=yy+cl.h*i/((cl.n||0)+1);s2+=`<line x1="2" y1="${y2}" x2="${D-2}" y2="${y2}" stroke="currentColor" stroke-width="${sw*.7}" stroke-dasharray="3 2"/>`;}yy+=cl.h;});
+ let yy=0;sc.cells.forEach((cl,ri)=>{if(ri>0)s2+=`<line x1="0" y1="${yy}" x2="${D}" y2="${yy}" stroke="currentColor" stroke-width="${sw}"/>`;for(const o of cellShelves(cl)){const y2=yy+o;s2+=`<line x1="2" y1="${y2}" x2="${D-2}" y2="${y2}" stroke="currentColor" stroke-width="${sw*.7}" stroke-dasharray="3 2"/>`;}yy+=cl.h;});
  const se=`<svg viewBox="${-pad-4} ${-pad} ${D+pad*2+4} ${H+pad*2}" aria-label="側剖面預覽">${s2}</svg>`;
  return `<figure class="preview" style="margin:0 0 12px">${el}${se}<figcaption><span>ELEVATION</span><span>SECTION</span></figcaption></figure>`;}
 function cabPanelHTML(c,tab){
@@ -2455,7 +2459,7 @@ function cabPanelHTML(c,tab){
   col.cells.forEach((cl,ri)=>{const on=cur.cell&&cur.cell[0]===ci&&cur.cell[1]===ri;
    h+=`<div class="cell${on?' on':''}" data-row="${ci}-${ri}"><select data-f="cell.t" data-ci="${ci}" data-ri="${ri}" aria-label="類型">${Object.entries(CELL).map(([k,v])=>`<option value="${k}"${k===cl.t?' selected':''}>${v}</option>`).join('')}</select><input type="number" data-f="cell.h" data-ci="${ci}" data-ri="${ri}" value="${cl.h}" aria-label="高度" inputmode="decimal">
     <button class="ib" data-act="cellUp" data-ci="${ci}" data-ri="${ri}" title="往上"${ri===0?' disabled':''}>${ic('<path d="M6 15l6-6 6 6"/>')}</button><button class="ib" data-act="cellDown" data-ci="${ci}" data-ri="${ri}" title="往下"${ri===col.cells.length-1?' disabled':''}>${ic('<path d="M6 9l6 6 6-6"/>')}</button><button class="ib" data-act="cellDel" data-ci="${ci}" data-ri="${ri}" title="刪除"${col.cells.length<2?' disabled':''}>${ic('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div>`;
-   if(on){h+=`<div class="r3" style="margin:4px 0 6px">${cl.t==='door'?SEL('cell.hinge',cl.hinge||'L',[['L','左開'],['R','右開'],['LR','對開'],['up','上掀']],{label:'開向',ci,ri}):''}${cl.t==='door'||cl.t==='open'?I('cell.n',cl.n||0,{label:'層板數',type:'number',min:0,ci,ri}):''}${I('cell.label',cl.label||'',{label:'標註',ci,ri})}</div>${ci>0&&cl.t!=='gap'?`<label class="chk" style="margin:0 0 6px"><input type="checkbox" data-f="cell.nodiv" data-ci="${ci}" data-ri="${ri}"${cl.noDiv?' checked':''}>和左邊同一格（不做隔板，大小門片）</label>`:''}`;}});
+   if(on){h+=`<div class="r3" style="margin:4px 0 6px">${cl.t==='door'?SEL('cell.hinge',cl.hinge||'L',[['L','左開'],['R','右開'],['LR','對開'],['up','上掀']],{label:'開向',ci,ri}):''}${cl.t==='door'||cl.t==='open'?I('cell.n',cl.n||0,{label:'層板數（平均）',type:'number',min:0,ci,ri}):''}${I('cell.label',cl.label||'',{label:'標註',ci,ri})}</div>${cl.t==='door'||cl.t==='open'?`<div style="margin:0 0 6px">${I('cell.sh',cl.sh||'',{label:'層板間距（由上往下，用逗號分開，例 35,35,40；填了就不用平均）',ci,ri})}</div>`:''}${cl.t==='door'?`<label class="chk" style="margin:0 0 6px"><input type="checkbox" data-f="cell.rod" data-ci="${ci}" data-ri="${ri}"${cl.rod?' checked':''}>裡面加吊衣桿（掛在最下面一片層板下方）</label>`:''}${ci>0&&cl.t!=='gap'?`<label class="chk" style="margin:0 0 6px"><input type="checkbox" data-f="cell.nodiv" data-ci="${ci}" data-ri="${ri}"${cl.noDiv?' checked':''}>和左邊同一格（不做隔板，大小門片）</label>`:''}`;}});
   h+=`</div><p class="sumline${diff?' err':''}">${diff===0?'高度剛好':diff>0?`還差 ${diff} cm`:`超出 ${-diff} cm`}${diff?` <button class="btn sm" data-act="colFix" data-ci="${ci}">補在最後一格</button>`:''}</p><button class="btn sm" data-act="cellAdd" data-ci="${ci}" style="margin-top:6px">＋ 新增一格</button></li>`;});
  h+=`</ul><button class="btn full" data-act="colAdd">＋ 新增一欄</button>
   <div style="margin-top:10px">${SEL('cab.sec',c.sec||0,c.cols.map((_,i)=>[i,`剖第 ${i+1} 欄`]),{label:'側剖面位置'})}</div></section>`;
@@ -2595,7 +2599,7 @@ function onField(el,final){
   case 'col.w':if(ok&&n>=5){c.cols[ci].w=n;c.W=r1(c.cols.reduce((s,x)=>s+x.w,0));rp=final;}break;
   case 'cell.t':{const cl=c.cols[ci].cells[ri];cl.t=v;if(v==='door'&&!cl.hinge)cl.hinge='L';cur.cell=[ci,ri];rp=true;break;}
   case 'cell.h':if(ok&&n>=1){c.cols[ci].cells[ri].h=n;rp=final;}break;
-  case 'cell.hinge':c.cols[ci].cells[ri].hinge=v;break;case 'cell.n':if(ok&&n>=0)c.cols[ci].cells[ri].n=Math.round(n);break;case 'cell.label':c.cols[ci].cells[ri].label=v;break;case 'cell.nodiv':c.cols[ci].cells[ri].noDiv=!!v;break;
+  case 'cell.hinge':c.cols[ci].cells[ri].hinge=v;break;case 'cell.n':if(ok&&n>=0)c.cols[ci].cells[ri].n=Math.round(n);break;case 'cell.label':c.cols[ci].cells[ri].label=v;break;case 'cell.nodiv':c.cols[ci].cells[ri].noDiv=!!v;break;case 'cell.sh':c.cols[ci].cells[ri].sh=v;break;case 'cell.rod':c.cols[ci].cells[ri].rod=!!v;break;
   default:if(f.startsWith('spec.')){c.spec=c.spec||{};c.spec[f.slice(5)]=v;}
  }}
  if(c&&final&&['cab.W','cab.D','cab.H','cab.kick','col.w'].includes(f))cabSheetsOf(c).forEach(x=>cabFit(x,c));
