@@ -858,7 +858,11 @@ function buildCab(sh,c){
  /* ----- elevation ----- */
  const GAP=c.cols.some(col=>col.cells.some(cl=>cl.t==='gap'));
  if(!GAP){b.rect(0,-H,W,H-kick,{...st,w:.5,fill:'w'});b.rect(0,-kick,W,kick,{...st,w:.25});hatchPoly([[0,-kick],[W,-kick],[W,0],[0,0]],45,1.2*k,[0,0]).forEach(([p,q])=>b.l(p,q,{L:'CAB',w:.08,col:'lg'}));}
- else{let gx=0;c.cols.forEach(col=>{cabSegs(col,H,kick).forEach(([ya,yb])=>b.rect(gx,ya,col.w,yb-ya,{...st,w:.5,fill:'w'}));
+ else{const cellAt=(col,yq)=>{let yy=-H;for(const cl of col.cells){if(yq>=yy&&yq<yy+cl.h)return cl;yy+=cl.h;}return null;};let gx=0;c.cols.forEach((col,ci)=>{let yy=-H;col.cells.forEach((cl,ri)=>{const y0=yy,y1=yy+cl.h;yy=y1;if(cl.t==='gap')return;const S5={...st,w:.5};
+   if(ci===0||!cl.noDiv)b.l([gx,y0],[gx,y1],ci===0?S5:{...st,w:.4});
+   const nx=c.cols[ci+1];if(ci===c.cols.length-1||(nx&&(cellAt(nx,(y0+y1)/2)||{}).t==='gap'))b.l([gx+col.w,y0],[gx+col.w,y1],S5);
+   if(ri===0||col.cells[ri-1].t==='gap')b.l([gx,y0],[gx+col.w,y0],S5);
+   if(ri===col.cells.length-1||col.cells[ri+1].t==='gap')b.l([gx,y1],[gx+col.w,y1],S5);});
   if(kick>0&&col.cells.length&&col.cells[col.cells.length-1].t!=='gap'){b.rect(gx,-kick,col.w,kick,{...st,w:.25});hatchPoly([[gx,-kick],[gx+col.w,-kick],[gx+col.w,0],[gx,0]],45,1.2*k,[0,0]).forEach(([p,q])=>b.l(p,q,{L:'CAB',w:.08,col:'lg'}));}gx+=col.w;});}
  let x=0;c.cols.forEach((col,ci)=>{let y=-H;col.cells.forEach((cl,ri)=>{const x0=x,x1=x+col.w,y0=y,y1=y+cl.h;const w=col.w,hh=cl.h;const g=.3;
   b.rect(x0,y0,w,hh,{hit:1,fill:'none',h:`cell:${ci}:${ri}`});
@@ -887,7 +891,7 @@ function buildCab(sh,c){
   }
   const lab=cl.label||(DV&&cl.t==='door'?'':CELL[cl.t]);if(lab&&hh*10/S>5.5&&!(DV&&(cl.n||0)>0)){b.t([cx,cy+(cl.t==='hang'?4*k:0)],lab,Math.min(2.2,w*10/S/ (tw(lab,1)+.5)),{L:'CAB',col:'g',anc:'middle',bl:'mid'});}
   y=y1;});
-  if(ci>0&&!GAP)b.l([x,-H],[x,-kick],{...st,w:.4});x+=col.w;});
+  if(ci>0&&!GAP){let yy=-H;col.cells.forEach(cl=>{const y1=yy+cl.h;if(!cl.noDiv)b.l([x,yy],[x,y1],{...st,w:.4});yy=y1;});}x+=col.w;});
  if(DV&&!GAP){b.l([TH,-H+TH],[TH,-kick-TH],{...st,w:.13});b.l([W-TH,-H+TH],[W-TH,-kick-TH],{...st,w:.13});b.l([TH,-H+TH],[W-TH,-H+TH],{...st,w:.13});b.l([TH,-kick-TH],[W-TH,-kick-TH],{...st,w:.13});}
  /* elevation dims */
  const dy=5*k;let xs=0;const xcum=[0];c.cols.forEach(col=>{xs+=col.w;xcum.push(xs);});
@@ -2451,7 +2455,7 @@ function cabPanelHTML(c,tab){
   col.cells.forEach((cl,ri)=>{const on=cur.cell&&cur.cell[0]===ci&&cur.cell[1]===ri;
    h+=`<div class="cell${on?' on':''}" data-row="${ci}-${ri}"><select data-f="cell.t" data-ci="${ci}" data-ri="${ri}" aria-label="類型">${Object.entries(CELL).map(([k,v])=>`<option value="${k}"${k===cl.t?' selected':''}>${v}</option>`).join('')}</select><input type="number" data-f="cell.h" data-ci="${ci}" data-ri="${ri}" value="${cl.h}" aria-label="高度" inputmode="decimal">
     <button class="ib" data-act="cellUp" data-ci="${ci}" data-ri="${ri}" title="往上"${ri===0?' disabled':''}>${ic('<path d="M6 15l6-6 6 6"/>')}</button><button class="ib" data-act="cellDown" data-ci="${ci}" data-ri="${ri}" title="往下"${ri===col.cells.length-1?' disabled':''}>${ic('<path d="M6 9l6 6 6-6"/>')}</button><button class="ib" data-act="cellDel" data-ci="${ci}" data-ri="${ri}" title="刪除"${col.cells.length<2?' disabled':''}>${ic('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div>`;
-   if(on){h+=`<div class="r3" style="margin:4px 0 6px">${cl.t==='door'?SEL('cell.hinge',cl.hinge||'L',[['L','左開'],['R','右開'],['LR','對開'],['up','上掀']],{label:'開向',ci,ri}):''}${cl.t==='door'||cl.t==='open'?I('cell.n',cl.n||0,{label:'層板數',type:'number',min:0,ci,ri}):''}${I('cell.label',cl.label||'',{label:'標註',ci,ri})}</div>`;}});
+   if(on){h+=`<div class="r3" style="margin:4px 0 6px">${cl.t==='door'?SEL('cell.hinge',cl.hinge||'L',[['L','左開'],['R','右開'],['LR','對開'],['up','上掀']],{label:'開向',ci,ri}):''}${cl.t==='door'||cl.t==='open'?I('cell.n',cl.n||0,{label:'層板數',type:'number',min:0,ci,ri}):''}${I('cell.label',cl.label||'',{label:'標註',ci,ri})}</div>${ci>0&&cl.t!=='gap'?`<label class="chk" style="margin:0 0 6px"><input type="checkbox" data-f="cell.nodiv" data-ci="${ci}" data-ri="${ri}"${cl.noDiv?' checked':''}>和左邊同一格（不做隔板，大小門片）</label>`:''}`;}});
   h+=`</div><p class="sumline${diff?' err':''}">${diff===0?'高度剛好':diff>0?`還差 ${diff} cm`:`超出 ${-diff} cm`}${diff?` <button class="btn sm" data-act="colFix" data-ci="${ci}">補在最後一格</button>`:''}</p><button class="btn sm" data-act="cellAdd" data-ci="${ci}" style="margin-top:6px">＋ 新增一格</button></li>`;});
  h+=`</ul><button class="btn full" data-act="colAdd">＋ 新增一欄</button>
   <div style="margin-top:10px">${SEL('cab.sec',c.sec||0,c.cols.map((_,i)=>[i,`剖第 ${i+1} 欄`]),{label:'側剖面位置'})}</div></section>`;
@@ -2591,7 +2595,7 @@ function onField(el,final){
   case 'col.w':if(ok&&n>=5){c.cols[ci].w=n;c.W=r1(c.cols.reduce((s,x)=>s+x.w,0));rp=final;}break;
   case 'cell.t':{const cl=c.cols[ci].cells[ri];cl.t=v;if(v==='door'&&!cl.hinge)cl.hinge='L';cur.cell=[ci,ri];rp=true;break;}
   case 'cell.h':if(ok&&n>=1){c.cols[ci].cells[ri].h=n;rp=final;}break;
-  case 'cell.hinge':c.cols[ci].cells[ri].hinge=v;break;case 'cell.n':if(ok&&n>=0)c.cols[ci].cells[ri].n=Math.round(n);break;case 'cell.label':c.cols[ci].cells[ri].label=v;break;
+  case 'cell.hinge':c.cols[ci].cells[ri].hinge=v;break;case 'cell.n':if(ok&&n>=0)c.cols[ci].cells[ri].n=Math.round(n);break;case 'cell.label':c.cols[ci].cells[ri].label=v;break;case 'cell.nodiv':c.cols[ci].cells[ri].noDiv=!!v;break;
   default:if(f.startsWith('spec.')){c.spec=c.spec||{};c.spec[f.slice(5)]=v;}
  }}
  if(c&&final&&['cab.W','cab.D','cab.H','cab.kick','col.w'].includes(f))cabSheetsOf(c).forEach(x=>cabFit(x,c));
