@@ -857,6 +857,14 @@ function cabGap(c,k){return (26+6*Math.max(0,c.cols.length-2))*k;}
 function cabBox(c,k){const gap=cabGap(c,k);return{x0:-18*k,y0:cabPlanY(c,k)-c.D-CAB_WALL-6*k,x1:c.W+gap+c.D+12*k,y1:30*k};}
 function cabAutoScale(c){for(const S of [10,15,20,25,30,40,50,60]){const k=S/10,bx=cabBox(c,k);if((bx.x1-bx.x0)/k<=282&&(bx.y1-bx.y0)/k<=228)return S;}return 60;}
 function cabFit(sh,c){const k=sh.scale/10,bx=cabBox(c,k);const cx=(bx.x0+bx.x1)/2,cy=(bx.y0+bx.y1)/2;sh.ox=cx-168*k;sh.oy=cy-132*k;}
+/* ---------- 3D 參考圖（每座櫃體一張，存在 IndexedDB） ---------- */
+const CAB3D={};const cab3dKey=c=>'cab3d:'+c.id;
+function cab3dGet(c){if(!c.img3d)return null;const e=CAB3D[c.id];if(e)return e.img.complete&&e.img.naturalWidth?e:null;
+ const n={img:new Image(),src:''};CAB3D[c.id]=n;idbGet(cab3dKey(c)).then(src=>{if(!src)return;n.src=src;n.img.onload=()=>{try{render();}catch(_){}};n.img.src=src;}).catch(()=>{});return null;}
+async function cab3dReady(){await Promise.all(P.cabs.filter(c=>c.img3d).map(async c=>{const e=CAB3D[c.id];if(e&&e.img.complete&&e.img.naturalWidth)return;const src=await idbGet(cab3dKey(c)).catch(()=>null);if(!src)return;const img=new Image();await new Promise(r=>{img.onload=img.onerror=r;img.src=src;});CAB3D[c.id]={img,src};}));}
+function cab3dShrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const r=Math.min(1,1800/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.9));};im.onerror=()=>{URL.revokeObjectURL(u);rej();};im.src=u;});}
+function cab3dUpload(c){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+ inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const src=await cab3dShrink(f);await idbPut(cab3dKey(c),src);const img=new Image();await new Promise(r=>{img.onload=img.onerror=r;img.src=src;});CAB3D[c.id]={img,src};c.img3d=1;commit();renderPanel();render();toast('3D 參考圖已放到材料說明下方');}catch(e){toast('這張圖讀不到，換一張試試');}};inp.click();}
 function buildCab(sh,c){
  const S=sh.scale,k=S/10,b=PB(k),W=c.W,H=c.H,D=c.D,kick=c.kick;const st={L:'CAB',w:.25,col:'k'};const TH=1.8;
  const selC=cur.sheet===sh.id?cur.cell:null;const RD={tcol:'r',tL:'CAB-DIMT',size:3.5};const DV=sh.view==='dim';
@@ -947,6 +955,11 @@ function buildCab(sh,c){
   let s=String(v),sz=1.9;while(tw(s,sz*k)>62*k&&sz>1.3)sz-=.05;b.t([X(tx+twd-2.5),Y(ty+4.6)],s,sz,{...F,anc:'end',bl:'alpha',bold:bold?1:0});ty+=7;};
  rows.forEach(([l,v],i)=>row(l,v,i===0));
  if(hwRows.length){b.l([X(tx),Y(ty)],[X(tx+twd),Y(ty)],{...F,w:.25});b.t([X(tx+2.5),Y(ty+4.8)],'五金統計（自動計算）',2,{...F,anc:'start',bl:'alpha',bold:1});ty+=7;hwRows.forEach(([l,v])=>row(l,v));}
+ /* 3D 參考圖（自行上傳，放在材料說明下方） */
+ if(c.img3d){const top=14+(allRows+.3)*7+5,bot=252,avail=bot-top-11;
+  if(avail>30){box(top,bot-top);b.t([X(tx+2.5),Y(top+5)],'3D 參考圖  3D VIEW',2.3,{...F,anc:'start',bl:'alpha',bold:1});b.l([X(tx),Y(top+7.3)],[X(tx+twd),Y(top+7.3)],{...F,w:.1,col:'lg'});
+   const im3=cab3dGet(c);if(im3){const iw=im3.img.naturalWidth,ih=im3.img.naturalHeight,sc3=Math.min((twd-5)/iw,avail/ih),w3=iw*sc3,h3=ih*sc3;
+    b.list.push({k:'i',x:X(tx+(twd-w3)/2),y:Y(top+9.5+(avail-h3)/2),w:w3*k,h:h3*k,img:im3.img,src:im3.src,L:'LEGEND'});}}}
  if(sh.frame!==false){if(!(cfActive()&&drawCustomFrame(b,sh,k,null)))drawFrame(b,sh,k,null);}
  return b.list;
 }
@@ -1288,7 +1301,7 @@ function printSheet(sh){
 function renderSheetCanvas(sh0,dpi){const sh=printSheet(sh0);const W=Math.round(420/25.4*dpi),H=Math.round(297/25.4*dpi);const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
  const k=sh.scale/10,sc=dpi/25.4/k;ctx.setTransform(sc,0,0,sc,-sh.ox*sc,-sh.oy*sc);drawPrims(ctx,buildSheet(sh,true),k);return cv;}
 async function exportPDF(ids,dpi,prog){
- await ensureJsPDF();await bgImageReady();try{await Promise.all([document.fonts.load('400 40px "Noto Sans TC"','圖'),document.fonts.load('700 40px "Noto Sans TC"','圖')]);}catch(e){}
+ await ensureJsPDF();await bgImageReady();await cab3dReady();try{await Promise.all([document.fonts.load('400 40px "Noto Sans TC"','圖'),document.fonts.load('700 40px "Noto Sans TC"','圖')]);}catch(e){}
  const{jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a3',compress:true});
  for(let i=0;i<ids.length;i++){const sh=P.sheets.find(s=>s.id===ids[i]);const cv=renderSheetCanvas(sh,dpi);if(i)doc.addPage('a3','landscape');doc.addImage(cv,'PNG',0,0,420,297,undefined,'FAST');prog&&prog((i+1)/ids.length);await new Promise(r=>setTimeout(r,10));}
  const blob=doc.output('blob');return saveFile(`${safeName(P.info.name)}-施工圖.pdf`,blob,'application/pdf');
@@ -2451,7 +2464,7 @@ function cabPanelHTML(c,tab){
  const linkBox=lk?`<div style="border:1px solid ${c.lost?'var(--warn)':'var(--rule)'};background:${c.lost?'var(--warn-soft)':'var(--chrome2)'};border-radius:5px;padding:10px 12px;margin:0 0 12px"><p style="margin:0 0 4px;font-weight:600">${c.lost?'平面圖找不到這座櫃體':'已連動平面圖 CAD'}</p><p class="fine" style="margin:0 0 8px">${c.lost?'重新匯入的 CAD 裡找不到原本的外框，寬深先保留。可到平面圖用「櫃體」工具重新點選。':'寬、深依 CAD 外框自動帶入；改 CAD 後重新匯入，施工圖會一起更新。'}${c.linkNote?'<br>'+esc(c.linkNote):''}</p><div class="acts"><button class="btn sm" data-act="cabResync">重新比對平面圖</button><button class="btn sm" data-act="cabUnlink">解除連動</button></div></div>`:'';
  if(tab==='size')return `<section class="sec">${linkBox}${DR('cab.W',c.W,'寬','W',lk)}${DR('cab.H',c.H,'高','H')}${DR('cab.D',c.D,'深','D',lk)}${DR('cab.kick',c.kick,'踢','K')}<p class="fine" style="margin:2px 0 0">改寬度會依比例分配到各欄。內部可用高度 ${inner} cm。</p></section>
   <section class="sec">${cabPreview(c)}<div class="r2">${I('cab.tag',c.tag,{label:'編號'})}${I('cab.name',c.name,{label:'名稱'})}</div></section>
-  <section class="sec"><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cabAuto">自動比例並置中</button><button class="btn" data-act="cabPlan">在平面圖上找到它</button><button class="btn" data-act="cabPreview">3D 門片預覽</button></div><button class="btn dng full" data-act="cabDel">刪除櫃體</button></section>`;
+  <section class="sec"><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cabAuto">自動比例並置中</button><button class="btn" data-act="cabPlan">在平面圖上找到它</button><button class="btn" data-act="cabPreview">3D 門片預覽</button></div><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cab3dUp">${c.img3d?'更換 3D 參考圖':'上傳 3D 參考圖'}</button>${c.img3d?'<button class="btn" data-act="cab3dDel">移除 3D 圖</button>':''}</div><p class="fine" style="margin:0 0 8px">3D 參考圖會放在出圖的材料說明下方，給師傅看樣式。</p><button class="btn dng full" data-act="cabDel">刪除櫃體</button></section>`;
  if(tab==='mat')return `<section class="sec"><h3>材料說明<small>SPEC</small></h3>${CAB_SPEC.map(([k,l])=>I('spec.'+k,(c.spec||{})[k]||'',{label:l})).join('')}<p class="fine" style="margin:0">會標註在施工圖上。</p></section>`;
  let h=`<section class="sec"><h3>分欄與分格<small>由上往下</small></h3><ul class="cols">`;
  c.cols.forEach((col,ci)=>{const sum=col.cells.reduce((s,x)=>s+x.h,0);const diff=inner-sum;
@@ -2652,6 +2665,8 @@ async function act(a,el){
   case 'wdOpAdd':{const w=woodOfSheet(sh);if(w){w.ops=w.ops||[];w.ops.push({x:20,y:100,w:40,h:30,label:'開口'});commit();renderPanel();render();}break;}
   case 'wdOpDel':{const w=woodOfSheet(sh);if(w&&w.ops){w.ops.splice(ci,1);commit();renderPanel();render();}break;}
   case 'newcab':{if(!isPlan())gotoSheet('floor');setTool('cabpick');toast(P.cad?'在 CAD 平面圖上點一下要做施工圖的櫃體':'先到「圖面」匯入 CAD 平面圖；沒有 CAD 也可以點櫃體的兩個對角',4500);break;}
+  case 'cab3dUp':if(c)cab3dUpload(c);break;
+  case 'cab3dDel':if(c){delete c.img3d;delete CAB3D[c.id];idbDel(cab3dKey(c));commit();renderPanel();render();}break;
   case 'cabPreview':if(c)openCabPreview(c);break;
   case 'cabUnlink':if(c&&await ask(`解除 ${c.tag} 跟平面圖的連動？之後重新匯入 CAD 不會再更新這座櫃體的寬深，可以自己輸入。`,'解除連動')){const g=cabPlace(c);Object.assign(c,{x:g.x,y:g.y,rot:g.rot});delete c.src;delete c.link;delete c.lost;commit();renderPanel();render();}break;
   case 'cabResync':relinkCadCabs(true);commit();renderAll();break;
