@@ -29,8 +29,8 @@ header p{margin:0;color:#b9c7c0;font-size:15px}
 <header id="hdr"><div><h1>門片樣式預覽</h1><p id="sub">赫柏空間設計　立面分格＋門片樣式預覽</p></div></header>
 
 <style>
-main{max-width:1240px;margin:auto;padding:18px 16px 48px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "ctl"}
-@media(min-width:900px){main{grid-template-columns:340px minmax(0,1fr);grid-template-areas:"ctl stage"}.stage{position:sticky;top:12px;align-self:start}}
+main{max-width:1600px;margin:auto;padding:18px 16px 48px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "ctl"}
+@media(min-width:900px){main{grid-template-columns:380px minmax(0,1fr);grid-template-areas:"ctl stage"}.stage{position:sticky;top:12px;align-self:start}}
 .stage{grid-area:stage}
 .bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px}
 .seg{display:inline-flex;background:var(--bg2);border-radius:10px;padding:3px}
@@ -58,6 +58,7 @@ main{max-width:1240px;margin:auto;padding:18px 16px 48px;display:grid;gap:18px;g
 .sum b{color:var(--ink);font-weight:500}
 .warn{color:#c0562f}
 </style>
+<main>
 <section class="stage" aria-label="預覽">
   <div class="bar">
     <div class="seg" id="viewSeg"><button data-v="3d" class="on">3D</button><button data-v="elev">立面</button><button data-v="in">內部</button></div>
@@ -88,7 +89,7 @@ input[type=number],select{width:100%;min-height:44px;padding:8px 10px;border:1px
 .ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
 .ch label{display:flex;align-items:center;gap:6px;font-size:14px}
 .ch input{width:6.5em}
-.sg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 4.6em 40px;gap:6px;align-items:center;margin-top:6px;font-size:13px;color:var(--mute)}
+.sg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 5.8em 36px;gap:6px;align-items:center;margin-top:6px;font-size:13px;color:var(--mute)}
 .sg .x{width:40px;height:40px;border:0;background:none;color:var(--mute);font-size:18px;border-radius:8px}
 .add{border:1px dashed var(--line);background:none;border-radius:9px;width:100%;min-height:40px;margin-top:8px;color:var(--mute);font-size:14px}
 .sw2{display:flex;gap:10px;flex-wrap:wrap}
@@ -320,7 +321,7 @@ function elev(){
 function renderCols(){
   $('ncol').textContent=S.cols.length;
   const opt=v=>Object.entries(TYPES).map(([k2,l])=>`<option value="${k2}"${v===k2?' selected':''}>${l}</option>`).join('');
-  $('cols').innerHTML=S.cols.map((c,i)=>`<div class="cc"><div class="ch"><b>第 ${i+1} 格</b><label>寬<input type="number" data-i="${i}" data-k="w" value="${c.w}" placeholder="自動" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格寬度">cm</label></div>${c.segs.map((s,j)=>`<div class="sg"><select data-i="${i}" data-j="${j}" data-k="type" aria-label="第 ${i+1} 格第 ${j+1} 段類型">${opt(s.type)}</select><select data-i="${i}" data-j="${j}" data-k="in" aria-label="第 ${i+1} 格第 ${j+1} 段內部"${s.type==='drawer'?' disabled':''}>${Object.entries(INNER).map(([k2,l])=>`<option value="${k2}"${(s.in||'none')===k2?' selected':''}>${l}</option>`).join('')}</select><input type="number" data-i="${i}" data-j="${j}" data-k="h" value="${s.h}" placeholder="高自動" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格第 ${j+1} 段高度 cm"><button class="x" data-i="${i}" data-j="${j}" data-act="del" aria-label="刪除這段"${c.segs.length<2?' disabled':''}>×</button></div>`).join('')}<button class="add" data-i="${i}" data-act="add">＋ 加一段</button></div>`).join('');
+  $('cols').innerHTML=S.cols.map((c,i)=>`<div class="cc"><div class="ch"><b>第 ${i+1} 格</b><label>寬<input type="number" data-i="${i}" data-k="w" value="${c.w}" placeholder="自動" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格寬度">cm</label></div>${c.segs.map((s,j)=>`<div class="sg"><select data-i="${i}" data-j="${j}" data-k="type" aria-label="第 ${i+1} 格第 ${j+1} 段類型">${opt(s.type)}</select><select data-i="${i}" data-j="${j}" data-k="in" aria-label="第 ${i+1} 格第 ${j+1} 段內部"${s.type==='drawer'?' disabled':''}>${Object.entries(INNER).map(([k2,l])=>`<option value="${k2}"${(s.in||'none')===k2?' selected':''}>${l}</option>`).join('')}</select><input type="number" data-i="${i}" data-j="${j}" data-k="h" value="${s.h}" placeholder="高" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格第 ${j+1} 段高度 cm"><button class="x" data-i="${i}" data-j="${j}" data-act="del" aria-label="刪除這段"${c.segs.length<2?' disabled':''}>×</button></div>`).join('')}<button class="add" data-i="${i}" data-act="add">＋ 加一段</button></div>`).join('');
 }
 function renderImgs(){
   const box=$('thumbs');box.textContent='';
