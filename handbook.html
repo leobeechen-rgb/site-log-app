@@ -535,8 +535,22 @@ addEventListener("resize",fitPreview);
 /* ================= 工具列 ================= */
 let printed=false;
 addEventListener("beforeprint",()=>printed=true);
+/* 嵌在工地紀錄本裡時，iframe 直接列印會被瀏覽器當成橫向：改開新視窗只放手冊頁面，固定 A4 直式 */
+function printInWindow(){
+  let win=null;try{win=window.open("","_blank");}catch(e){}
+  if(!win)return false;
+  const head=document.head.innerHTML.replace(/<script[\s\S]*?<\/script>/gi,"");
+  const pagesHtml=document.getElementById("pages").innerHTML;
+  win.document.open();
+  win.document.write('<!doctype html><html lang="zh-Hant"><head>'+head+'<style>@page{size:A4 portrait;margin:0}html,body{background:#fff}.page{transform:none!important;margin:0 auto!important}.editor,.toast{display:none!important}</style></head><body><div class="app" style="display:block;height:auto"><div class="preview-wrap" style="overflow:visible;height:auto;padding:0"><div class="pages" style="gap:0">'+pagesHtml+'</div></div></div></body></html>');
+  win.document.close();
+  const go=()=>{try{win.focus();win.print();}catch(e){}};
+  try{(win.document.fonts&&win.document.fonts.ready?win.document.fonts.ready:Promise.resolve()).then(()=>setTimeout(go,300));}catch(e){setTimeout(go,800);}
+  return true;
+}
 document.getElementById("btnPrint").onclick=()=>{
   printed=false;
+  if(window.parent!==window&&printInWindow())return;
   try{ window.print(); }catch(e){}
   setTimeout(()=>{ if(!printed) makePdf(); },700);
 };
