@@ -2635,7 +2635,8 @@ function openCabPreview(c){
   if(cl.t==='fixed')return{type:'door1',h:cl.h,in:'none',ot:'fixed'};
   if(cl.t==='drawer')return{type:'drawer',h:cl.h,in:'none'};
   if(cl.t==='hang')return{type:'open',h:cl.h,in:'hang',ot:'hang'};
-  return{type:'open',h:cl.h,in:inn,ot:(cl.t==='appl'||cl.t==='gap')?cl.t:undefined};};
+  if(cl.t==='gap')return{type:'gap',h:cl.h,in:'none'};
+  return{type:'open',h:cl.h,in:inn,ot:cl.t==='appl'?'appl':undefined};};
  const data={W:c.W,H:c.H,D:c.D,k:c.kick||0,cols:c.cols.map(col=>({w:col.w,segs:col.cells.map(seg)}))};
  data.cols.forEach(col=>{if(col.segs.length)col.segs[col.segs.length-1].h='';});
  if(data.cols.length)data.cols[data.cols.length-1].w='';
