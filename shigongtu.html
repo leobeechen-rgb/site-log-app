@@ -417,8 +417,10 @@ function saveNow(){
  saveOK=ok;setSaveState(ok?'已自動儲存':'瀏覽器空間不足，請「匯出案件檔」備份');
 }
 function saveBG(){if(!P)return;if(BG){if(!lsSet(LS.bg(P.id),BG))toast('底圖檔案較大，這台裝置存不下，下次開啟需要重新上傳');}else lsDel(LS.bg(P.id));}
-function loadProject(id){const s=lsGet(LS.p(id));if(!s)return false;try{const o=JSON.parse(s);if(!o||!o.walls)return false;P=migrate(o);BG=P.bg?lsGet(LS.bg(P.id)):null;if(P.bg&&!BG)P.bg=null;return true;}catch(e){return false;}}
-function migrate(o){['walls','opens','rooms','syms','lines','dims','texts','cabs','czones','woods'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[];});o.prefs=Object.assign({loss:10,symK:1.5,dimH:3.2},o.prefs||{});if(!o.prefs.noFrameV){(o.sheets||[]).forEach(s=>{s.frame=false;});o.prefs.noFrameV=1;}o.syms.forEach(s=>{if(!SYM[s.type]&&SYM_ALIAS[s.type])s.type=SYM_ALIAS[s.type];});o.syms=o.syms.filter(s=>SYM[s.type]);return o;}
+function loadProject(id){const s=lsGet(LS.p(id));if(!s)return false;try{const o=JSON.parse(s);if(!o||!o.walls)return false;P=migrate(o);BG=P.bg?lsGet(LS.bg(P.id)):null;if(P.bg&&!BG)P.bg=null;if(P._wp){delete P._wp;saveNow();}return true;}catch(e){return false;}}
+function migrate(o){['walls','opens','rooms','syms','lines','dims','texts','cabs','czones','woods'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[];});
+ /* 木作施工圖已停用（2026-12-19）：清除木作資料與圖面 */
+ if(o.woods.length||(Array.isArray(o.sheets)&&o.sheets.some(s=>s&&s.kind==='wood'))){o.woods=[];if(Array.isArray(o.sheets))o.sheets=o.sheets.filter(s=>!s||s.kind!=='wood');o._wp=1;}o.prefs=Object.assign({loss:10,symK:1.5,dimH:3.2},o.prefs||{});if(!o.prefs.noFrameV){(o.sheets||[]).forEach(s=>{s.frame=false;});o.prefs.noFrameV=1;}o.syms.forEach(s=>{if(!SYM[s.type]&&SYM_ALIAS[s.type])s.type=SYM_ALIAS[s.type];});o.syms=o.syms.filter(s=>SYM[s.type]);return o;}
 function setSaveState(t){const el=$('#savest');if(el)el.textContent=t;}
 
 /* ---------- history ---------- */
