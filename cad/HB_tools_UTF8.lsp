@@ -1912,6 +1912,29 @@
   (if (and (= L "") def) (setq L def))
   (strcase L T))
 
+;;; 底圖是圖塊時，框選會把整張底圖也選進來：依大小排除（比最小的符號大 8 倍以上、或外部參考）
+(defun hbloop:bsize (e / o mn mx a b)
+  (setq o (vlax-ename->vla-object e))
+  (if (not (vl-catch-all-error-p (vl-catch-all-apply 'vla-GetBoundingBox (list o 'mn 'mx))))
+    (progn (setq a (vlax-safearray->list mn) b (vlax-safearray->list mx))
+           (max (- (car b) (car a)) (- (cadr b) (cadr a))))))
+
+(defun hbloop:xref-p (e / bn bd)
+  (setq bn (cdr (assoc 2 (entget e))) bd (tblsearch "BLOCK" bn))
+  (and bd (= 4 (logand 4 (cdr (assoc 70 bd))))))
+
+(defun hbloop:symbols (lst / szs mn keep drop s)
+  (setq lst (vl-remove-if 'hbloop:xref-p lst))
+  (setq szs (vl-remove nil (mapcar 'hbloop:bsize lst)))
+  (setq mn (if szs (apply 'min (vl-remove-if '(lambda (x) (<= x 0.0)) (cons 1e99 szs)))))
+  (foreach e lst
+    (setq s (hbloop:bsize e))
+    (if (and s mn (< mn 1e98) (> s (* 8.0 mn)))
+      (setq drop (cons e drop))
+      (setq keep (cons e keep))))
+  (if drop (hb:say (strcat "已略過 " (itoa (length drop)) " 個底圖圖塊（太大，不是燈具或開關）。")))
+  (reverse keep))
+
 ;;; ---------- 建立迴路 ----------
 (defun hb:loop-new (/ def L ssS ssL sws lts where note lay sw1 cur old k x moved)
   (hbloop:regapp)
@@ -1925,10 +1948,10 @@
     ((not ssS) (hb:say "沒有選到開關，已取消。"))
     ((not ssL) (hb:say "沒有選到燈具，已取消。"))
     (T
-     (setq sws (hbloop:ss->list ssS)
-           lts (vl-remove-if '(lambda (e) (member e sws)) (hbloop:ss->list ssL)))
-     (if (null lts)
-       (hb:say "燈具和開關選到同一組，已取消。")
+     (setq sws (hbloop:symbols (hbloop:ss->list ssS))
+           lts (vl-remove-if '(lambda (e) (member e sws)) (hbloop:symbols (hbloop:ss->list ssL))))
+     (if (or (null sws) (null lts))
+       (hb:say (if (null sws) "沒有選到開關（只選到底圖），已取消。" "沒有選到燈具（只選到底圖，或和開關選到同一組），已取消。"))
        (progn
          (setq where (getstring T "\n開關位置（例：玄關 S2，Enter 跳過）："))
          (setq note  (getstring T "\n備註（例：3000K 調光，Enter 跳過）："))
