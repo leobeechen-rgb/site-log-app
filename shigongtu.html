@@ -881,7 +881,7 @@ function buildCab(sh,c){
    if(ri===0||col.cells[ri-1].t==='gap')b.l([gx,y0],[gx+col.w,y0],S5);
    if(ri===col.cells.length-1||col.cells[ri+1].t==='gap')b.l([gx,y1],[gx+col.w,y1],S5);});
   if(kick>0&&col.cells.length&&col.cells[col.cells.length-1].t!=='gap'){b.rect(gx,-kick,col.w,kick,{...st,w:.25});hatchPoly([[gx,-kick],[gx+col.w,-kick],[gx+col.w,0],[gx,0]],45,1.2*k,[0,0]).forEach(([p,q])=>b.l(p,q,{L:'CAB',w:.08,col:'lg'}));}gx+=col.w;});}
- let x=0;c.cols.forEach((col,ci)=>{let y=-H;col.cells.forEach((cl,ri)=>{const x0=x,x1=x+col.w,y0=y,y1=y+cl.h;const w=col.w,hh=cl.h;const g=.3;const xl=ci===0?TH:x0+TH/2,xr=ci===c.cols.length-1?W-TH:x1-TH/2;
+ let x=0;c.cols.forEach((col,ci)=>{let y=-H;col.cells.forEach((cl,ri)=>{const x0=x,x1=x+col.w,y0=y,y1=y+cl.h;const w=col.w,hh=cl.h;const g=.3;const xl=ci===0?(c.noL?0:TH):x0+TH/2,xr=ci===c.cols.length-1?(c.noR?W:W-TH):x1-TH/2;
   b.rect(x0,y0,w,hh,{hit:1,fill:'none',h:`cell:${ci}:${ri}`});
   if(selC&&selC[0]===ci&&selC[1]===ri)b.rect(x0,y0,w,hh,{sel:1,fill:'none'});
   if(ri>0){if(DV){if(!col.cells[ri-1].nob){b.l([xl,y0-TH/2],[xr,y0-TH/2],{...st,w:.18});b.l([xl,y0+TH/2],[xr,y0+TH/2],{...st,w:.18});}}else b.l([x0,y0],[x1,y0],{...st,w:.3});}
@@ -909,8 +909,8 @@ function buildCab(sh,c){
   const lab=cl.label||(DV&&cl.t==='door'?'':CELL[cl.t]);if(lab&&hh*10/S>5.5&&!(DV&&(cellShelves(cl).length||cl.rod))){b.t([cx,cy+(cl.t==='hang'?4*k:0)],lab,Math.min(2.2,w*10/S/ (tw(lab,1)+.5)),{L:'CAB',col:'g',anc:'middle',bl:'mid'});}
   y=y1;});
   if(ci>0&&!GAP){let yy=-H;col.cells.forEach((cl,ri)=>{const y1=yy+cl.h;if(!cl.noDiv){if(DV){const last=ri===col.cells.length-1,flo=cabFlo(col)||cabFlo(c.cols[ci-1]),ya=Math.max(yy,-H+TH),yb=last&&!flo?Math.min(y1,-kick-TH):y1;b.l([x-TH/2,ya],[x-TH/2,yb],{...st,w:.18});b.l([x+TH/2,ya],[x+TH/2,yb],{...st,w:.18});}else b.l([x,yy],[x,y1],{...st,w:.4});}yy=y1;});}x+=col.w;});
- if(DV&&!GAP){const fl0=cabFlo(c.cols[0]),fl1=cabFlo(c.cols[c.cols.length-1]);b.l([TH,-H+TH],[TH,fl0?-kick:-kick-TH],{...st,w:.18});b.l([W-TH,-H+TH],[W-TH,fl1?-kick:-kick-TH],{...st,w:.18});b.l([TH,-H+TH],[W-TH,-H+TH],{...st,w:.18});
-  let bx=0;c.cols.forEach((col,ci)=>{const a=ci===0?TH:bx+TH/2,e=ci===c.cols.length-1?W-TH:bx+col.w-TH/2;if(!cabFlo(col)&&!col.cells[col.cells.length-1].nob)b.l([a,-kick-TH],[e,-kick-TH],{...st,w:.18});bx+=col.w;});}
+ if(DV&&!GAP){const fl0=cabFlo(c.cols[0]),fl1=cabFlo(c.cols[c.cols.length-1]),sL=c.noL?0:TH,sR=c.noR?W:W-TH;if(!c.noL)b.l([TH,-H+TH],[TH,fl0?-kick:-kick-TH],{...st,w:.18});else b.l([0,-H],[0,-kick],{...st,w:.25,dash:'dash'});if(!c.noR)b.l([W-TH,-H+TH],[W-TH,fl1?-kick:-kick-TH],{...st,w:.18});else b.l([W,-H],[W,-kick],{...st,w:.25,dash:'dash'});b.l([sL,-H+TH],[sR,-H+TH],{...st,w:.18});
+  let bx=0;c.cols.forEach((col,ci)=>{const a=ci===0?(c.noL?0:TH):bx+TH/2,e=ci===c.cols.length-1?(c.noR?W:W-TH):bx+col.w-TH/2;if(!cabFlo(col)&&!col.cells[col.cells.length-1].nob)b.l([a,-kick-TH],[e,-kick-TH],{...st,w:.18});bx+=col.w;});}
  /* elevation dims */
  const dy=5*k;let xs=0;const xcum=[0];c.cols.forEach(col=>{xs+=col.w;xcum.push(xs);});
  if(DV){if(c.cols.length>1)for(let i=0;i+1<xcum.length;i++)drawDim(b,[xcum[i],0],[xcum[i+1],0],dy,k,null,RD);
@@ -2641,7 +2641,7 @@ function openCabPreview(c){
   if(cl.t==='hang')return{type:'open',h:cl.h,in:'hang',ot:'hang'};
   if(cl.t==='open'&&cl.label==='懸空'&&!sv&&!rod)return{type:'float',h:cl.h,in:'none'};
   return{type:'open',h:cl.h,in:inn,ot:(cl.t==='appl'||cl.t==='gap')?cl.t:undefined};};
- const data={W:c.W,H:c.H,D:c.D,k:c.kick||0,cols:c.cols.map(col=>({w:col.w,segs:col.cells.map(seg).reduce((acc,q)=>{const p=acc[acc.length-1];if(q.type==='drawer'&&p&&p.type==='drawer'&&!q.ds&&!p.ds&&Math.abs(p.h/(p.dn||1)-q.h)<.6&&(p.dn||1)<6){p.h=Math.round((+p.h+ +q.h)*10)/10;p.dn=(p.dn||1)+1;}else acc.push(q);return acc;},[])}))};
+ const data={W:c.W,H:c.H,D:c.D,k:c.kick||0,noL:!!c.noL,noR:!!c.noR,cols:c.cols.map(col=>({w:col.w,segs:col.cells.map(seg).reduce((acc,q)=>{const p=acc[acc.length-1];if(q.type==='drawer'&&p&&p.type==='drawer'&&!q.ds&&!p.ds&&Math.abs(p.h/(p.dn||1)-q.h)<.6&&(p.dn||1)<6){p.h=Math.round((+p.h+ +q.h)*10)/10;p.dn=(p.dn||1)+1;}else acc.push(q);return acc;},[])}))};
  data.cols.forEach(col=>{if(col.segs.length)col.segs[col.segs.length-1].h='';});
  if(data.cols.length)data.cols[data.cols.length-1].w='';
  const e3=c.img3d&&CAB3D[c.id];if(e3&&e3.src)data.ref=e3.src;
@@ -2649,7 +2649,7 @@ function openCabPreview(c){
  prevCab=c.id;
  if(!window.__cabMsg){window.__cabMsg=1;addEventListener('message',ev=>{if(ev.origin!==location.origin||!ev.data||ev.data.hb!=='cab')return;const cc=P.cabs.find(x=>x.id===prevCab),d=ev.data.d;if(!cc||!d||!Array.isArray(d.cols)||!d.cols.length)return;
   const num=(v,a,b)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):a;};const old=cc.cols;
-  cc.W=num(d.W,10,1000);cc.H=num(d.H,10,400);cc.D=num(d.D,5,200);cc.kick=num(d.k,0,30);
+  cc.W=num(d.W,10,1000);if(d.noL)cc.noL=1;else delete cc.noL;if(d.noR)cc.noR=1;else delete cc.noR;cc.H=num(d.H,10,400);cc.D=num(d.D,5,200);cc.kick=num(d.k,0,30);
   cc.cols=d.cols.map((col,ci)=>({w:num(col.w,1,1000),cells:(col.cells||[]).map((cl,ri)=>{const o=old[ci]&&old[ci].cells[ri];const n={t:['door','drawer','open','appl','gap','fixed','hang'].includes(cl.t)?cl.t:'open',h:num(cl.h,1,400)};
     if(n.t==='door'){n.hinge=['L','R','LR'].includes(cl.hinge)?cl.hinge:'L';if(+cl.leaves>2)n.leaves=Math.min(4,cl.leaves|0);if(n.hinge==='LR'&&+cl.split>0)n.split=num(cl.split,1,500);}if(n.t==='drawer'&&+cl.dside>1)n.dside=Math.min(6,cl.dside|0);if(n.t==='door'||n.t==='open'){n.n=num(cl.n,0,20)|0;if(cl.rod)n.rod=1;if(cl.nob)n.nob=1;}
     if(cl.label==='懸空'&&n.t==='open')n.label='懸空';else if(o&&o.t===n.t&&o.label&&o.label!=='懸空')n.label=o.label;if(o&&o.t===n.t){if(o.sh&&n.n===cellShelves(o).length)n.sh=o.sh;if(o.rodAt&&n.rod)n.rodAt=o.rodAt;if(o.noDiv)n.noDiv=o.noDiv;}return n;})}));
