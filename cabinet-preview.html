@@ -217,6 +217,7 @@ function model(){S.asg={};
       yt=yb;
     });
   });
+  if(+S.top>0)box(0,H,0,W,S.top*10,D+t,'body');
   return {W,H,D,t,k,xb,B,fronts,segs,warn,y0,y1,RD,SH,cw:cwo,base};
 }
 
@@ -447,7 +448,7 @@ async function start(d){
   if(imp&&Array.isArray(imp.cols)&&imp.cols.length){
     const cl=(v,[a,b])=>Math.min(b,Math.max(a,+v||a));
     S.W=cl(imp.W,LIM.W);S.H=cl(imp.H,LIM.H);S.D=cl(imp.D,LIM.D);S.k=Math.min(15,Math.max(0,+imp.k||0));
-    S.cols=imp.cols;S.noL=!!imp.noL;S.noR=!!imp.noR;S.asg={};S.view='3d';FROM=1;
+    S.cols=imp.cols;S.top=+imp.top||0;S.noL=!!imp.noL;S.noR=!!imp.noR;S.asg={};S.view='3d';FROM=1;
     if(typeof imp.ref==='string'&&imp.ref.startsWith('data:image/')){let m=S.imgs.find(x=>x.src===imp.ref);if(!m){m={id:'sgt'+Date.now().toString(36),src:imp.ref};S.imgs.unshift(m);}S.cur=m.id;}
     $('hdr').style.display='none';
   }
