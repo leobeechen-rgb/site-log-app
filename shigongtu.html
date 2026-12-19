@@ -2635,7 +2635,7 @@ let prevCab=null;
 function openCabPreview(c){
  const seg=cl=>{const sv=cellShelves(cl).length,rod=cellRodYs(cl).length>0,inn=cl.nob?'nob':rod?'hang':sv?'s'+Math.min(8,sv):'none';
   if(cl.t==='door')return{type:cl.hinge==='LR'?'door2':'door1',h:cl.h,in:inn,hg:cl.hinge==='R'?'r':'l',sp:cl.hinge==='LR'&&cl.split?String(cl.split):''};
-  if(cl.t==='fixed')return{type:'door1',h:cl.h,in:'none',ot:'fixed'};
+  if(cl.t==='fixed')return{type:'fixed',h:cl.h,in:'none'};
   if(cl.t==='drawer')return{type:'drawer',h:cl.h,in:'none'};
   if(cl.t==='hang')return{type:'open',h:cl.h,in:'hang',ot:'hang'};
   if(cl.t==='open'&&cl.label==='懸空'&&!sv&&!rod)return{type:'float',h:cl.h,in:'none'};
