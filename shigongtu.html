@@ -2640,7 +2640,7 @@ function openCabPreview(c){
   if(cl.t==='hang')return{type:'open',h:cl.h,in:'hang',ot:'hang'};
   if(cl.t==='open'&&cl.label==='懸空'&&!sv&&!rod)return{type:'float',h:cl.h,in:'none'};
   return{type:'open',h:cl.h,in:inn,ot:(cl.t==='appl'||cl.t==='gap')?cl.t:undefined};};
- const data={W:c.W,H:c.H,D:c.D,k:c.kick||0,cols:c.cols.map(col=>({w:col.w,segs:col.cells.map(seg)}))};
+ const data={W:c.W,H:c.H,D:c.D,k:c.kick||0,cols:c.cols.map(col=>({w:col.w,segs:col.cells.map(seg).reduce((acc,q)=>{const p=acc[acc.length-1];if(q.type==='drawer'&&p&&p.type==='drawer'&&Math.abs(p.h/(p.dn||1)-q.h)<.6&&(p.dn||1)<6){p.h=Math.round((+p.h+ +q.h)*10)/10;p.dn=(p.dn||1)+1;}else acc.push(q);return acc;},[])}))};
  data.cols.forEach(col=>{if(col.segs.length)col.segs[col.segs.length-1].h='';});
  if(data.cols.length)data.cols[data.cols.length-1].w='';
  const e3=c.img3d&&CAB3D[c.id];if(e3&&e3.src)data.ref=e3.src;
