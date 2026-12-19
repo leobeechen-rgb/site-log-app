@@ -896,7 +896,7 @@ function buildCab(sh,c){
     case 'fixed':b.l([x0,y0],[x1,y1],{...st,w:.1,col:'g'});b.l([x1,y0],[x0,y1],{...st,w:.1,col:'g'});break;
    }
   }else switch(cl.t){
-   case 'door':pan();if(cl.hinge==='LR'){b.l([cx,y0+g],[cx,y1-g],{...st,w:.25});hl(cx,y0,cx,y1,x0,cy);hl(cx,y0,cx,y1,x1,cy);}else if(cl.hinge==='up'){hl(x0,y1,x1,y1,cx,y0);}else if(cl.hinge==='R'){hl(x0,y0,x0,y1,x1,cy);}else hl(x1,y0,x1,y1,x0,cy);
+   case 'door':pan();if(cl.hinge==='LR'){const mx=cl.split>0&&cl.split<w?x0+cl.split:cx;b.l([mx,y0+g],[mx,y1-g],{...st,w:.25});hl(mx,y0,mx,y1,x0,cy);hl(mx,y0,mx,y1,x1,cy);}else if(cl.hinge==='up'){hl(x0,y1,x1,y1,cx,y0);}else if(cl.hinge==='R'){hl(x0,y0,x0,y1,x1,cy);}else hl(x1,y0,x1,y1,x0,cy);
     cellShelves(cl).forEach(o=>{const yy=y0+o;b.l([x0+TH,yy],[x1-TH,yy],{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});});break;
    case 'drawer':{pan();const hw=Math.min(w*.36,24);b.l([cx-hw/2,y0+Math.min(4,hh*.2)],[cx+hw/2,y0+Math.min(4,hh*.2)],{...st,w:.35});break;}
    case 'open':{cellShelves(cl).forEach(o=>{const yy=y0+o;b.rect(x0+TH,yy-TH/2,w-2*TH,TH,{...st,w:.13,fill:'poche'});});cellRodYs(cl).forEach(o=>{const ry=y0+o;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});});break;}
@@ -2631,7 +2631,7 @@ $('#pname').addEventListener('input',e=>{P.info.name=e.target.value;});$('#pname
 let prevCab=null;
 function openCabPreview(c){
  const seg=cl=>{const sv=cellShelves(cl).length,rod=cellRodYs(cl).length>0,inn=rod?'hang':sv?'s'+Math.min(8,sv):'none';
-  if(cl.t==='door')return{type:cl.hinge==='LR'?'door2':'door1',h:cl.h,in:inn,hg:cl.hinge==='R'?'r':'l'};
+  if(cl.t==='door')return{type:cl.hinge==='LR'?'door2':'door1',h:cl.h,in:inn,hg:cl.hinge==='R'?'r':'l',sp:cl.hinge==='LR'&&cl.split?String(cl.split):''};
   if(cl.t==='fixed')return{type:'door1',h:cl.h,in:'none',ot:'fixed'};
   if(cl.t==='drawer')return{type:'drawer',h:cl.h,in:'none'};
   if(cl.t==='hang')return{type:'open',h:cl.h,in:'hang',ot:'hang'};
@@ -2646,7 +2646,7 @@ function openCabPreview(c){
   const num=(v,a,b)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):a;};const old=cc.cols;
   cc.W=num(d.W,10,1000);cc.H=num(d.H,10,400);cc.D=num(d.D,5,200);cc.kick=num(d.k,0,30);
   cc.cols=d.cols.map((col,ci)=>({w:num(col.w,1,1000),cells:(col.cells||[]).map((cl,ri)=>{const o=old[ci]&&old[ci].cells[ri];const n={t:['door','drawer','open','appl','gap','fixed','hang'].includes(cl.t)?cl.t:'open',h:num(cl.h,1,400)};
-    if(n.t==='door')n.hinge=['L','R','LR'].includes(cl.hinge)?cl.hinge:'L';if(n.t==='door'||n.t==='open'){n.n=num(cl.n,0,20)|0;if(cl.rod)n.rod=1;}
+    if(n.t==='door'){n.hinge=['L','R','LR'].includes(cl.hinge)?cl.hinge:'L';if(n.hinge==='LR'&&+cl.split>0)n.split=num(cl.split,1,500);}if(n.t==='door'||n.t==='open'){n.n=num(cl.n,0,20)|0;if(cl.rod)n.rod=1;}
     if(o&&o.t===n.t){if(o.label)n.label=o.label;if(o.sh&&n.n===cellShelves(o).length)n.sh=o.sh;if(o.rodAt&&n.rod)n.rodAt=o.rodAt;if(o.noDiv)n.noDiv=o.noDiv;}return n;})}));
   P.sheets.filter(x=>x.cab===cc.id&&!x.lock).forEach(x=>{x.scale=cabAutoScale(cc);cabFit(x,cc);});commit();renderPanel();render();});}
  if(!window.__cab3dMsg){window.__cab3dMsg=1;addEventListener('message',async ev=>{if(ev.origin!==location.origin||!ev.data||ev.data.hb!=='cab3d')return;const cc=P.cabs.find(x=>x.id===prevCab);const src=ev.data.src;if(!cc||typeof src!=='string'||!src.startsWith('data:image/'))return;
