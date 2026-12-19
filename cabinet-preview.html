@@ -149,7 +149,7 @@ input[type=number],select{width:100%;min-height:44px;padding:8px 10px;border:1px
 const $=i=>document.getElementById(i);
 const TYPES={door1:'單門',door2:'對開門',drawer:'抽屜',open:'開放',float:'懸空（側板落地）'};
 const WOODS={oak:['橡木','#c9a77c'],walnut:['胡桃','#6e4b34'],white:['白','#ece8df'],grey:['灰','#8b8d8a']};
-const INNER={none:'內部：無',s1:'層板 1',s2:'層板 2',s3:'層板 3',s4:'層板 4',s5:'層板 5',s6:'層板 6',s7:'層板 7',s8:'層板 8',hang:'吊衣桿'};
+const INNER={none:'內部：無',s1:'層板 1',s2:'層板 2',s3:'層板 3',s4:'層板 4',s5:'層板 5',s6:'層板 6',s7:'層板 7',s8:'層板 8',hang:'吊衣桿',nob:'無底板（掃地機）'};
 const sg=(type,h='',inn='none')=>({type,h,in:inn});
 const PRESETS={
   '衣櫃':{W:180,H:240,D:60,t:18,k:8,cols:[{w:'',segs:[sg('door2',40,'s1'),sg('door2','','hang')]},{w:'',segs:[sg('door2',40,'s1'),sg('door2','','s5')]}]},
@@ -188,7 +188,7 @@ function model(){S.asg={};
   box(t,H-t,0,W-2*t,t,D,'body');
   S.cols.forEach((c,i)=>{
     const x0=i?xb[i]+t/2:t,x1=i<n-1?xb[i+1]-t/2:W-t,cw=x1-x0,bs=base[i];
-    box(x0,bs,0,cw,t,D,'body');
+    {const L=c.segs.length,lr=c.segs[L-1].type==='float'&&L>1?c.segs[L-2]:c.segs[L-1];if(lr.in!=='nob')box(x0,bs,0,cw,t,D,'body');}
     if(bs===k&&k>0)box(x0,0,D-50-t,cw,k,t,'kick');
     box(x0,bs+t,0,cw,y1-bs-t,bt,'back');
     if(i){const lo=(base[i-1]!==k||base[i]!==k)?0:k;box(xb[i]-t/2,lo,bt,t,y1-lo,dd,'body');}
@@ -198,7 +198,7 @@ function model(){S.asg={};
       const yb=j===L-1?k:yt-hs[j];
       if(s.type==='float'){segs.push({x:fl,w:fw,yb,yt,lo:yb,up:yt,type:'float',inn:'none',ci:i});yt=yb;return;}
       const last=j===L-1||(j===L-2&&c.segs[L-1].type==='float');
-      if(!last)box(x0,yb-t/2,bt,cw,t,dd,'body');
+      if(!last&&s.in!=='nob')box(x0,yb-t/2,bt,cw,t,dd,'body');
       const top=yt-(j===0?1.5:g/2),bot=yb+(last?1.5:g/2),fh=top-bot;
       const lo=last?bs+t:yb+t/2,up=j===0?y1:yt-t/2,inn=s.type==='drawer'?'none':(s.in||'none');
       if(inn[0]==='s'){const m=+inn.slice(1);for(let q=1;q<=m;q++){const sy=lo+q*(up-lo)/(m+1)-t/2;box(x0,sy,bt,cw,t,dd-2,'body');SH.push({x:x0,y:sy,w:cw});}}
@@ -373,13 +373,13 @@ function update(doFit){
 function exportCab(){
   const W=S.W*10,k=S.k*10,cs=split(W,S.cols.map(c=>c.w)),n=S.cols.length,r1=v=>Math.round(v)/10;
   return {W:S.W,H:S.H,D:S.D,k:S.k,cols:S.cols.map((c,i)=>{const hs=split(S.H*10-k,c.segs.map(q=>q.h));
-    return {w:r1(cs.out[i]),cells:c.segs.map((q,j)=>{const h=r1(hs.out[j]),inn=q.in||'none',sh=inn[0]==='s'?+inn.slice(1):0,rod=inn==='hang'?1:0;
+    return {w:r1(cs.out[i]),cells:c.segs.map((q,j)=>{const h=r1(hs.out[j]),inn=q.in||'none',sh=inn[0]==='s'?+inn.slice(1):0,rod=inn==='hang'?1:0,nob=inn==='nob'?1:0;
       if(q.ot==='fixed'&&q.type==='door1'&&inn==='none')return {t:'fixed',h};
       if(q.type==='open'&&((q.ot==='appl'||q.ot==='gap')&&inn==='none'||q.ot==='hang'&&inn==='hang'))return {t:q.ot,h};
       if(q.type==='float')return {t:'open',h,n:0,label:'懸空'};
       if(q.type==='drawer')return {t:'drawer',h};
-      if(q.type==='open')return {t:'open',h,n:sh,rod};
-      const hg=q.type==='door2'?'LR':((q.hg||(i<(n-1)/2?'l':'r'))==='r'?'R':'L'),o={t:'door',h,hinge:hg,n:sh,rod};
+      if(q.type==='open')return nob?{t:'open',h,n:0,nob}:{t:'open',h,n:sh,rod};
+      const hg=q.type==='door2'?'LR':((q.hg||(i<(n-1)/2?'l':'r'))==='r'?'R':'L'),o={t:'door',h,hinge:hg,n:sh,rod};if(nob)o.nob=1;
       if(hg==='LR'&&+q.sp>0)o.split=+q.sp;return o;})};})};
 }
 let sentJ='',sendT=0;
