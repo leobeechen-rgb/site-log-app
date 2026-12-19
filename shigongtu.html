@@ -419,7 +419,7 @@ function saveNow(){
 function saveBG(){if(!P)return;if(BG){if(!lsSet(LS.bg(P.id),BG))toast('底圖檔案較大，這台裝置存不下，下次開啟需要重新上傳');}else lsDel(LS.bg(P.id));}
 function loadProject(id){const s=lsGet(LS.p(id));if(!s)return false;try{const o=JSON.parse(s);if(!o||!o.walls)return false;P=migrate(o);BG=P.bg?lsGet(LS.bg(P.id)):null;if(P.bg&&!BG)P.bg=null;if(P._wp){delete P._wp;saveNow();}return true;}catch(e){return false;}}
 function migrate(o){['walls','opens','rooms','syms','lines','dims','texts','cabs','czones','woods'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[];});
- o.cabs.forEach(c=>{if(c&&c.spec&&c.spec.kick==='內縮 5cm，同門片色')c.spec.kick='內縮 2cm，同櫃身色';});
+ o.cabs.forEach(c=>{if(c&&c.spec&&(c.spec.kick==='內縮 5cm，同門片色'||c.spec.kick==='內縮 2cm，同櫃身色'))c.spec.kick='與櫃身齊平，同櫃身色';});
  /* 木作施工圖已停用（2026-12-19）：清除木作資料與圖面 */
  if(o.woods.length||(Array.isArray(o.sheets)&&o.sheets.some(s=>s&&s.kind==='wood'))){o.woods=[];if(Array.isArray(o.sheets))o.sheets=o.sheets.filter(s=>!s||s.kind!=='wood');o._wp=1;}o.prefs=Object.assign({loss:10,symK:1.5,dimH:3.2},o.prefs||{});if(!o.prefs.noFrameV){(o.sheets||[]).forEach(s=>{s.frame=false;});o.prefs.noFrameV=1;}o.syms.forEach(s=>{if(!SYM[s.type]&&SYM_ALIAS[s.type])s.type=SYM_ALIAS[s.type];});o.syms=o.syms.filter(s=>SYM[s.type]);return o;}
 function setSaveState(t){const el=$('#savest');if(el)el.textContent=t;}
@@ -535,7 +535,7 @@ const DTW={single:90,double:150,slide:120,window:150,opening:90};
 const CELL={door:'門片',drawer:'抽屜',open:'開放層板',hang:'吊衣桿',appl:'電器位',fixed:'封板',gap:'留空（牆面）'};
 function cabSegs(col,H,kick){const r=[];let y=-H,st=null;col.cells.forEach(cl=>{if(cl.t==='gap'){if(st!=null){r.push([st,y]);st=null;}}else if(st==null)st=y;y+=cl.h;});if(st!=null)r.push([st,-kick]);return r;}
 const SCALES=[10,15,20,25,30,40,50,60,100,150,200];
-const CAB_SPEC=[['body','桶身','18mm 木心板，內部貼美耐板'],['back','背板','8mm 夾板'],['door','門片','18mm 木心板，雙面貼美耐板'],['finish','表面／色號','—'],['edge','封邊','同色 ABS 封邊'],['handle','把手','斜切隱把'],['hinge','鉸鏈','緩衝鉸鏈'],['slide','滑軌','三節緩衝滑軌'],['kick','踢腳','內縮 2cm，同櫃身色'],['note','備註','尺寸以現場丈量為準']];
+const CAB_SPEC=[['body','桶身','18mm 木心板，內部貼美耐板'],['back','背板','8mm 夾板'],['door','門片','18mm 木心板，雙面貼美耐板'],['finish','表面／色號','—'],['edge','封邊','同色 ABS 封邊'],['handle','把手','斜切隱把'],['hinge','鉸鏈','緩衝鉸鏈'],['slide','滑軌','三節緩衝滑軌'],['kick','踢腳','與櫃身齊平，同櫃身色'],['note','備註','尺寸以現場丈量為準']];
 
 /* ================= build: every drawing becomes a list of primitives =================
    prim: {k:'l'|'p'|'c'|'a'|'t', geometry in world cm, L:layer, w:pen mm, col, fill, dash, h:handle, hit:screen-only hit target}
@@ -925,7 +925,7 @@ function buildCab(sh,c){
  const X0=W+cabGap(c,k),sc=c.cols[Math.min(c.sec||0,c.cols.length-1)];
  const sSeg=cabSegs(sc,H,kick);
  const sFlo=cabFlo(sc);sSeg.forEach(([ya,yb])=>{b.rect(X0,ya,D,yb-ya,{...st,w:.5,fill:'w'});b.rect(X0,ya,D-.8,TH,{...st,w:.18,fill:DV?'w':'poche'});if(!((sFlo||(sc.cells[sc.cells.length-1]||{}).nob)&&Math.abs(yb+kick)<.01))b.rect(X0,yb-TH,D-.8,TH,{...st,w:.18,fill:DV?'w':'poche'});b.rect(X0+D-.8,ya,.8,yb-ya,{...st,w:.13,fill:'w'});});
- if(kick>0&&sc.cells.length&&sc.cells[sc.cells.length-1].t!=='gap'){b.rect(X0+2,-kick,TH,kick,{...st,w:.25,fill:'w'});b.l([X0+2,0],[X0+D,0],{...st,w:.25});}
+ if(kick>0&&sc.cells.length&&sc.cells[sc.cells.length-1].t!=='gap'){b.rect(X0,-kick,TH,kick,{...st,w:.25,fill:'w'});b.l([X0,0],[X0+D,0],{...st,w:.25});}
  if(!DV){const hasF=c.cols.some(col=>col.cells.some(cl=>cl.t==='door'||cl.t==='drawer'));if(hasF)sSeg.forEach(([ya,yb])=>b.rect(X0-TH,ya+.2,TH,yb-ya-.4,{...st,w:.25,fill:'w'}));}
  let yy=-H;if(DV)sc.cells.forEach((cl,ri)=>{const y0=yy,y1=yy+cl.h,hh=cl.h;
   if(cl.t==='gap'){yy=y1;return;}

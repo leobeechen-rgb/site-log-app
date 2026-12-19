@@ -189,7 +189,7 @@ function model(){S.asg={};
   S.cols.forEach((c,i)=>{
     const x0=i?xb[i]+t/2:t,x1=i<n-1?xb[i+1]-t/2:W-t,cw=x1-x0,bs=base[i];
     {const L=c.segs.length,lr=c.segs[L-1].type==='float'&&L>1?c.segs[L-2]:c.segs[L-1];if(lr.in!=='nob')box(x0,bs,0,cw,t,D,'body');}
-    if(bs===k&&k>0)box(x0,0,D-20-t,cw,k,t,'kick');
+    if(bs===k&&k>0)box(x0,0,D-t,cw,k,t,'kick');
     box(x0,bs+t,0,cw,y1-bs-t,bt,'back');
     if(i){const lo=(base[i-1]!==k||base[i]!==k)?0:k;box(xb[i]-t/2,lo,bt,t,y1-lo,dd,'body');}
     const fl=i?xb[i]+g/2:0,fr=i<n-1?xb[i+1]-g/2:W,fw=fr-fl;
