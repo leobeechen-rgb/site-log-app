@@ -203,9 +203,9 @@ function model(){S.asg={};
       const lo=last?bs+t:yb+t/2,up=j===0?y1:yt-t/2,inn=s.type==='drawer'||s.type==='fixed'?'none':(s.in||'none');
       if(inn[0]==='s'){const m=+inn.slice(1);for(let q=1;q<=m;q++){const sy=lo+q*(up-lo)/(m+1)-t/2;box(x0,sy,bt,cw,t,dd-2,'body');SH.push({x:x0,y:sy,w:cw});}}
       if(inn==='hang'&&up-lo>300)RD.push({x:x0,y:up-60,z:bt+dd/2,len:cw});
-      segs.push({x:fl,w:fw,yb,yt,lo,up,type:s.type,inn,ci:i,dn:+s.dn||1});
+      segs.push({x:fl,w:fw,yb,yt,lo,up,type:s.type,inn,ci:i,dn:+s.dn||1,ds:+s.ds||0});
       const key=`${i}-${j}`;
-      if(s.type==='drawer'){const dn=Math.max(1,Math.min(6,+s.dn||1)),dh=(fh-(dn-1)*g)/dn;for(let q=0;q<dn;q++)fronts.push({key:key+'-'+q,x:fl,y:bot+q*(dh+g),w:fw,h:dh,kind:'drawer'});}
+      if(s.type==='drawer'){const ds=Math.max(1,Math.min(6,+s.ds||1));if(ds>1){const dw=(fw-(ds-1)*g)/ds;for(let q=0;q<ds;q++)fronts.push({key:key+'-'+q,x:fl+q*(dw+g),y:bot,w:dw,h:fh,kind:'drawer'});}else{const dn=Math.max(1,Math.min(6,+s.dn||1)),dh=(fh-(dn-1)*g)/dn;for(let q=0;q<dn;q++)fronts.push({key:key+'-'+q,x:fl,y:bot+q*(dh+g),w:fw,h:dh,kind:'drawer'});}}
       else if(s.type==='door2'){let w1=(fw-g)/2,sp=num(s.sp);if(sp&&sp-g/2>=100&&fw-sp-g/2>=100)w1=sp-g/2;const w2=fw-g-w1;fronts.push({key:key+'-0',x:fl,y:bot,w:w1,h:fh,kind:'door',hinge:'l'},{key:key+'-1',x:fl+w1+g,y:bot,w:w2,h:fh,kind:'door',hinge:'r'});}
       else if(s.type==='fixed')fronts.push({key:key+'-0',x:fl,y:bot,w:fw,h:fh,kind:'panel'});
       else if(s.type==='door1')fronts.push({key:key+'-0',x:fl,y:bot,w:fw,h:fh,kind:'door',hinge:s.hg||(i<(n-1)/2?'l':'r')});
@@ -324,7 +324,7 @@ function elev(){
     M.segs.forEach(q=>{
       if(q.type==='float'){if(q.yt-q.yb>fs*1.2)Tx(q.x+q.w/2,Y((q.yb+q.yt)/2),`懸空 ${cm(q.yt-q.yb)}`,0,'lb');return;}
       if(inner){if(q.type!=='drawer'&&q.up-q.lo>fs*2)Tx(q.x+q.w/2,Y(q.up)+fs*1.1,`淨高 ${cm(q.up-q.lo)}`+(q.inn[0]==='s'&&q.w>fs*11?`　每層 ${cm((q.up-q.lo-(+q.inn.slice(1))*t)/(+q.inn.slice(1)+1))}`:''),0,'lb');return;}
-      if(q.yt-q.yb>fs*2.2&&!M.fronts.some(f=>f.key.startsWith(q.ci+'-')&&S.asg[f.key]&&f.y>=q.yb&&f.y<q.yt))Tx(q.x+q.w/2,Y((q.yb+q.yt)/2),`${q.type==='drawer'&&q.dn>1?q.dn+' 抽':TYPES[q.type]} ${cm(q.yt-q.yb)}`,0,'lb');
+      if(q.yt-q.yb>fs*2.2&&!M.fronts.some(f=>f.key.startsWith(q.ci+'-')&&S.asg[f.key]&&f.y>=q.yb&&f.y<q.yt))Tx(q.x+q.w/2,Y((q.yb+q.yt)/2),`${q.type==='drawer'&&q.ds>1?q.ds+' 抽並排':q.type==='drawer'&&q.dn>1?q.dn+' 抽':TYPES[q.type]} ${cm(q.yt-q.yb)}`,0,'lb');
     });
   }
   const sv=$('elev');sv.setAttribute('viewBox',`${-pad} ${-pad} ${W+2*pad} ${H+2*pad}`);sv.innerHTML=(defs?`<defs>${defs}</defs>`:'')+s;
@@ -335,7 +335,7 @@ function setIW(){if(!M)return;const t=+S.t,n=S.cols.length;M.cw.forEach((w,i)=>{
 function renderCols(){
   $('ncol').textContent=S.cols.length;
   const opt=v=>Object.entries(TYPES).map(([k2,l])=>`<option value="${k2}"${v===k2?' selected':''}>${l}</option>`).join('');
-  $('cols').innerHTML=S.cols.map((c,i)=>`<div class="cc"><div class="ch"><b>第 ${i+1} 格 <small class="iw" data-iw="${i}"></small></b><label>寬<input type="number" data-i="${i}" data-k="w" value="${c.w}" placeholder="自動" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格寬度">cm</label></div>${c.segs.map((s,j)=>`<div class="sg"><select data-i="${i}" data-j="${j}" data-k="type" aria-label="第 ${i+1} 格第 ${j+1} 段類型">${opt(s.type)}</select>${s.type==='drawer'?`<select data-i="${i}" data-j="${j}" data-k="dn" aria-label="第 ${i+1} 格第 ${j+1} 段抽數">${[1,2,3,4,5,6].map(v=>`<option value="${v}"${(+s.dn||1)===v?' selected':''}>${v} 抽</option>`).join('')}</select>`:`<select data-i="${i}" data-j="${j}" data-k="in" aria-label="第 ${i+1} 格第 ${j+1} 段內部"${s.type==='float'||s.type==='fixed'?' disabled':''}>${Object.entries(INNER).map(([k2,l])=>`<option value="${k2}"${(s.in||'none')===k2?' selected':''}>${l}</option>`).join('')}</select>`}<input type="number" data-i="${i}" data-j="${j}" data-k="h" value="${s.h}" placeholder="高" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格第 ${j+1} 段高度 cm"><button class="x" data-i="${i}" data-j="${j}" data-act="del" aria-label="刪除這段"${c.segs.length<2?' disabled':''}>×</button></div>${s.type==='door2'?`<div class="sp">大小片：左片寬<input type="number" data-i="${i}" data-j="${j}" data-k="sp" value="${s.sp||''}" placeholder="平分" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格第 ${j+1} 段左片門寬">cm</div>`:''}`).join('')}<button class="add" data-i="${i}" data-act="add">＋ 加一段</button></div>`).join('');
+  $('cols').innerHTML=S.cols.map((c,i)=>`<div class="cc"><div class="ch"><b>第 ${i+1} 格 <small class="iw" data-iw="${i}"></small></b><label>寬<input type="number" data-i="${i}" data-k="w" value="${c.w}" placeholder="自動" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格寬度">cm</label></div>${c.segs.map((s,j)=>`<div class="sg"><select data-i="${i}" data-j="${j}" data-k="type" aria-label="第 ${i+1} 格第 ${j+1} 段類型">${opt(s.type)}</select>${s.type==='drawer'?`<select data-i="${i}" data-j="${j}" data-k="dn" aria-label="第 ${i+1} 格第 ${j+1} 段抽數">${[1,2,3,4,5,6].map(v=>`<option value="${v}"${!(+s.ds>1)&&(+s.dn||1)===v?' selected':''}>${v} 抽（上下）</option>`).join('')}${[2,3,4].map(v=>`<option value="s${v}"${+s.ds===v?' selected':''}>${v} 抽（並排）</option>`).join('')}</select>`:`<select data-i="${i}" data-j="${j}" data-k="in" aria-label="第 ${i+1} 格第 ${j+1} 段內部"${s.type==='float'||s.type==='fixed'?' disabled':''}>${Object.entries(INNER).map(([k2,l])=>`<option value="${k2}"${(s.in||'none')===k2?' selected':''}>${l}</option>`).join('')}</select>`}<input type="number" data-i="${i}" data-j="${j}" data-k="h" value="${s.h}" placeholder="高" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格第 ${j+1} 段高度 cm"><button class="x" data-i="${i}" data-j="${j}" data-act="del" aria-label="刪除這段"${c.segs.length<2?' disabled':''}>×</button></div>${s.type==='door2'?`<div class="sp">大小片：左片寬<input type="number" data-i="${i}" data-j="${j}" data-k="sp" value="${s.sp||''}" placeholder="平分" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格第 ${j+1} 段左片門寬">cm</div>`:''}`).join('')}<button class="add" data-i="${i}" data-act="add">＋ 加一段</button></div>`).join('');
   setIW();
 }
 function renderImgs(){
@@ -378,6 +378,7 @@ function exportCab(){
       if(q.type==='fixed'||q.ot==='fixed'&&q.type==='door1'&&inn==='none')return {t:'fixed',h};
       if(q.type==='open'&&((q.ot==='appl'||q.ot==='gap')&&inn==='none'||q.ot==='hang'&&inn==='hang'))return {t:q.ot,h};
       if(q.type==='float')return {t:'open',h,n:0,label:'懸空'};
+      if(q.type==='drawer'&&+q.ds>1)return {t:'drawer',h,dside:+q.ds};
       if(q.type==='drawer'){const dn=Math.max(1,Math.min(6,+q.dn||1)),each=Math.round(h/dn*10)/10;return Array.from({length:dn},(_,z)=>({t:'drawer',h:z<dn-1?each:Math.round((h-each*(dn-1))*10)/10}));}
       if(q.type==='open')return nob?{t:'open',h,n:0,nob}:{t:'open',h,n:sh,rod};
       const hg=q.type==='door2'?'LR':((q.hg||(i<(n-1)/2?'l':'r'))==='r'?'R':'L'),o={t:'door',h,hinge:hg,n:sh,rod};if(nob)o.nob=1;
@@ -404,7 +405,7 @@ $('t').addEventListener('change',e=>{S.t=+e.target.value;update();});
 $('colMinus').addEventListener('click',()=>{if(S.cols.length>1){S.cols.pop();if(S.cols.length===1)S.cols[0].w='';renderCols();update();}});
 $('colPlus').addEventListener('click',()=>{if(S.cols.length<8){S.cols.push({w:'',segs:[sg('door1')]});renderCols();update();}});
 $('cols').addEventListener('input',e=>{const el=e.target,i=+el.dataset.i;if(el.dataset.k==='w'){S.cols[i].w=el.value;update();}else if(el.dataset.k==='h'){S.cols[i].segs[+el.dataset.j].h=el.value;update();}else if(el.dataset.k==='sp'){S.cols[i].segs[+el.dataset.j].sp=el.value;update();}});
-$('cols').addEventListener('change',e=>{const el=e.target,q=S.cols[+el.dataset.i]?.segs[+el.dataset.j];if(!q)return;if(el.dataset.k==='type'){q.type=el.value;renderCols();update();}if(el.dataset.k==='dn'){q.dn=+el.value;update();return;}if(el.dataset.k==='in'){q.in=el.value;update();if(q.type!=='open'&&S.view!=='in'&&!(S.view==='3d'&&S.hide))flash('層板在門片後面：切到「內部」或勾「3D 隱藏門片」就看得到');}});
+$('cols').addEventListener('change',e=>{const el=e.target,q=S.cols[+el.dataset.i]?.segs[+el.dataset.j];if(!q)return;if(el.dataset.k==='type'){q.type=el.value;renderCols();update();}if(el.dataset.k==='dn'){const v=el.value;if(v[0]==='s'){q.ds=+v.slice(1);q.dn=1;}else{q.dn=+v;q.ds=0;}update();return;}if(el.dataset.k==='in'){q.in=el.value;update();if(q.type!=='open'&&S.view!=='in'&&!(S.view==='3d'&&S.hide))flash('層板在門片後面：切到「內部」或勾「3D 隱藏門片」就看得到');}});
 $('cols').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const c=S.cols[+b.dataset.i];if(b.dataset.act==='add')c.segs.push(sg('door1'));else if(c.segs.length>1)c.segs.splice(+b.dataset.j,1);renderCols();update();});
 $('viewSeg').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(!v)return;S.view=v;syncUI();elev();draw();save();});
 $('hide').addEventListener('change',e=>{S.hide=e.target.checked;update();});

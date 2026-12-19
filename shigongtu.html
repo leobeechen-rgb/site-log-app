@@ -854,7 +854,7 @@ function cellShelves(cl){if(!(cl.t==='door'||cl.t==='open'))return[];const L=Str
 function cellRodYs(cl){if(!((cl.t==='door'||cl.t==='open')&&cl.rod))return[];const sv=cellShelves(cl);const at=String(cl.rodAt||'').split(/[,，、\s]+/).map(v=>parseInt(v,10)).filter(v=>Number.isFinite(v)&&v>=0&&v<=sv.length);
  const idx=at.length?[...new Set(at)]:[sv.length];return idx.map(i=>(i?sv[i-1]:0)+6).filter(y=>y<cl.h-10);}
 function cabHW(c){let hinge=0,slide=0,shelf=0,rod=0;c.cols.forEach(col=>col.cells.forEach(cl=>{
- const leaves=cl.t==='door'?(cl.hinge==='LR'?2:1):0;const per=cl.h<=100?2:cl.h<=160?3:4;hinge+=leaves*per;if(cl.t==='drawer')slide++;shelf+=cellShelves(cl).length;if(cl.t==='hang'||((cl.t==='door'||cl.t==='open')&&cl.rod))rod+=cl.t==='hang'?1:cellRodYs(cl).length;}));return{hinge,slide,shelf,rod};}
+ const leaves=cl.t==='door'?(cl.hinge==='LR'?2:1):0;const per=cl.h<=100?2:cl.h<=160?3:4;hinge+=leaves*per;if(cl.t==='drawer')slide+=Math.max(1,cl.dside|0);shelf+=cellShelves(cl).length;if(cl.t==='hang'||((cl.t==='door'||cl.t==='open')&&cl.rod))rod+=cl.t==='hang'?1:cellRodYs(cl).length;}));return{hinge,slide,shelf,rod};}
 const CAB_WALL=12;function cabPlanY(c,k){return -c.H-24*k;}
 function cabGap(c,k){return (26+6*Math.max(0,c.cols.length-2))*k;}
 function cabBox(c,k){const gap=cabGap(c,k);return{x0:-18*k,y0:cabPlanY(c,k)-c.D-CAB_WALL-6*k,x1:c.W+gap+c.D+12*k,y1:30*k};}
@@ -892,7 +892,7 @@ function buildCab(sh,c){
    switch(cl.t){
     case 'door':case 'open':{cellShelves(cl).forEach(o=>{const yy=y0+o;b.rect(xl,yy-TH/2,xr-xl,TH,{...st,w:.18,fill:'w'});});cellRodYs(cl).forEach(o=>{const ry=y0+o;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});});
      break;}
-    case 'drawer':{pan();b.rect(x0+TH+1,y0+2,w-2*TH-2,Math.max(1,hh-4),{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});break;}
+    case 'drawer':{pan();{const ds=Math.max(1,cl.dside|0);for(let q=1;q<ds;q++){const xx=x0+w*q/ds;b.l([xx,y0+g],[xx,y1-g],{...st,w:.25});}}b.rect(x0+TH+1,y0+2,w-2*TH-2,Math.max(1,hh-4),{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});break;}
     case 'hang':{const ry=y0+6;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});break;}
     case 'appl':{const m=Math.min(2.5,hh*.1);b.rect(x0+m,y0+m,w-2*m,hh-2*m,{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});break;}
     case 'fixed':b.l([x0,y0],[x1,y1],{...st,w:.1,col:'g'});b.l([x1,y0],[x0,y1],{...st,w:.1,col:'g'});break;
@@ -900,7 +900,7 @@ function buildCab(sh,c){
   }else switch(cl.t){
    case 'door':pan();if(cl.hinge==='LR'){const mx=cl.split>0&&cl.split<w?x0+cl.split:cx;b.l([mx,y0+g],[mx,y1-g],{...st,w:.25});hl(mx,y0,mx,y1,x0,cy);hl(mx,y0,mx,y1,x1,cy);}else if(cl.hinge==='up'){hl(x0,y1,x1,y1,cx,y0);}else if(cl.hinge==='R'){hl(x0,y0,x0,y1,x1,cy);}else hl(x1,y0,x1,y1,x0,cy);
     cellShelves(cl).forEach(o=>{const yy=y0+o;b.l([x0+TH,yy],[x1-TH,yy],{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});});break;
-   case 'drawer':{pan();const hw=Math.min(w*.36,24);b.l([cx-hw/2,y0+Math.min(4,hh*.2)],[cx+hw/2,y0+Math.min(4,hh*.2)],{...st,w:.35});break;}
+   case 'drawer':{const ds=Math.max(1,cl.dside|0);pan();for(let q=1;q<ds;q++){const xx=x0+w*q/ds;b.l([xx,y0+g],[xx,y1-g],{...st,w:.25});}for(let q=0;q<ds;q++){const cq=x0+w*(q+.5)/ds,hw=Math.min(w/ds*.36,24);b.l([cq-hw/2,y0+Math.min(4,hh*.2)],[cq+hw/2,y0+Math.min(4,hh*.2)],{...st,w:.35});}break;}
    case 'open':{cellShelves(cl).forEach(o=>{const yy=y0+o;b.rect(xl,yy-TH/2,xr-xl,TH,{...st,w:.18,fill:'w'});});cellRodYs(cl).forEach(o=>{const ry=y0+o;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});});break;}
    case 'hang':{const ry=y0+6;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});break;}
    case 'appl':{const m=Math.min(2.5,hh*.1);b.rect(x0+m,y0+m,w-2*m,hh-2*m,{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});break;}
@@ -2636,11 +2636,11 @@ function openCabPreview(c){
  const seg=cl=>{const sv=cellShelves(cl).length,rod=cellRodYs(cl).length>0,inn=cl.nob?'nob':rod?'hang':sv?'s'+Math.min(8,sv):'none';
   if(cl.t==='door')return{type:cl.hinge==='LR'?'door2':'door1',h:cl.h,in:inn,hg:cl.hinge==='R'?'r':'l',sp:cl.hinge==='LR'&&cl.split?String(cl.split):''};
   if(cl.t==='fixed')return{type:'fixed',h:cl.h,in:'none'};
-  if(cl.t==='drawer')return{type:'drawer',h:cl.h,in:'none'};
+  if(cl.t==='drawer')return{type:'drawer',h:cl.h,in:'none',ds:cl.dside>1?cl.dside:0};
   if(cl.t==='hang')return{type:'open',h:cl.h,in:'hang',ot:'hang'};
   if(cl.t==='open'&&cl.label==='懸空'&&!sv&&!rod)return{type:'float',h:cl.h,in:'none'};
   return{type:'open',h:cl.h,in:inn,ot:(cl.t==='appl'||cl.t==='gap')?cl.t:undefined};};
- const data={W:c.W,H:c.H,D:c.D,k:c.kick||0,cols:c.cols.map(col=>({w:col.w,segs:col.cells.map(seg).reduce((acc,q)=>{const p=acc[acc.length-1];if(q.type==='drawer'&&p&&p.type==='drawer'&&Math.abs(p.h/(p.dn||1)-q.h)<.6&&(p.dn||1)<6){p.h=Math.round((+p.h+ +q.h)*10)/10;p.dn=(p.dn||1)+1;}else acc.push(q);return acc;},[])}))};
+ const data={W:c.W,H:c.H,D:c.D,k:c.kick||0,cols:c.cols.map(col=>({w:col.w,segs:col.cells.map(seg).reduce((acc,q)=>{const p=acc[acc.length-1];if(q.type==='drawer'&&p&&p.type==='drawer'&&!q.ds&&!p.ds&&Math.abs(p.h/(p.dn||1)-q.h)<.6&&(p.dn||1)<6){p.h=Math.round((+p.h+ +q.h)*10)/10;p.dn=(p.dn||1)+1;}else acc.push(q);return acc;},[])}))};
  data.cols.forEach(col=>{if(col.segs.length)col.segs[col.segs.length-1].h='';});
  if(data.cols.length)data.cols[data.cols.length-1].w='';
  const e3=c.img3d&&CAB3D[c.id];if(e3&&e3.src)data.ref=e3.src;
@@ -2650,7 +2650,7 @@ function openCabPreview(c){
   const num=(v,a,b)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):a;};const old=cc.cols;
   cc.W=num(d.W,10,1000);cc.H=num(d.H,10,400);cc.D=num(d.D,5,200);cc.kick=num(d.k,0,30);
   cc.cols=d.cols.map((col,ci)=>({w:num(col.w,1,1000),cells:(col.cells||[]).map((cl,ri)=>{const o=old[ci]&&old[ci].cells[ri];const n={t:['door','drawer','open','appl','gap','fixed','hang'].includes(cl.t)?cl.t:'open',h:num(cl.h,1,400)};
-    if(n.t==='door'){n.hinge=['L','R','LR'].includes(cl.hinge)?cl.hinge:'L';if(n.hinge==='LR'&&+cl.split>0)n.split=num(cl.split,1,500);}if(n.t==='door'||n.t==='open'){n.n=num(cl.n,0,20)|0;if(cl.rod)n.rod=1;if(cl.nob)n.nob=1;}
+    if(n.t==='door'){n.hinge=['L','R','LR'].includes(cl.hinge)?cl.hinge:'L';if(n.hinge==='LR'&&+cl.split>0)n.split=num(cl.split,1,500);}if(n.t==='drawer'&&+cl.dside>1)n.dside=Math.min(6,cl.dside|0);if(n.t==='door'||n.t==='open'){n.n=num(cl.n,0,20)|0;if(cl.rod)n.rod=1;if(cl.nob)n.nob=1;}
     if(cl.label==='懸空'&&n.t==='open')n.label='懸空';else if(o&&o.t===n.t&&o.label&&o.label!=='懸空')n.label=o.label;if(o&&o.t===n.t){if(o.sh&&n.n===cellShelves(o).length)n.sh=o.sh;if(o.rodAt&&n.rod)n.rodAt=o.rodAt;if(o.noDiv)n.noDiv=o.noDiv;}return n;})}));
   P.sheets.filter(x=>x.cab===cc.id&&!x.lock).forEach(x=>{x.scale=cabAutoScale(cc);cabFit(x,cc);});commit();renderPanel();render();});}
  if(!window.__cab3dMsg){window.__cab3dMsg=1;addEventListener('message',async ev=>{if(ev.origin!==location.origin||!ev.data||ev.data.hb!=='cab3d')return;const cc=P.cabs.find(x=>x.id===prevCab);const src=ev.data.src;if(!cc||typeof src!=='string'||!src.startsWith('data:image/'))return;
