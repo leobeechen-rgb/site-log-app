@@ -147,7 +147,7 @@ input[type=number],select{width:100%;min-height:44px;padding:8px 10px;border:1px
 <script>
 {
 const $=i=>document.getElementById(i);
-const TYPES={door1:'單門',door2:'對開門',drawer:'抽屜',open:'開放',gap:'懸空（不做櫃）'};
+const TYPES={door1:'單門',door2:'對開門',drawer:'抽屜',open:'開放',float:'懸空（側板落地）'};
 const WOODS={oak:['橡木','#c9a77c'],walnut:['胡桃','#6e4b34'],white:['白','#ece8df'],grey:['灰','#8b8d8a']};
 const INNER={none:'內部：無',s1:'層板 1',s2:'層板 2',s3:'層板 3',s4:'層板 4',s5:'層板 5',s6:'層板 6',s7:'層板 7',s8:'層板 8',hang:'吊衣桿'};
 const sg=(type,h='',inn='none')=>({type,h,in:inn});
@@ -182,22 +182,22 @@ function model(){S.asg={};
   const xb=[0];cs.out.forEach(w=>xb.push(xb[xb.length-1]+w));const cwo=cs.out;
   /* 每欄的高度分段；最下面一段是「懸空」時，這一欄從懸空高度開始做 */
   const HS=S.cols.map((c,i)=>{const hs=split(H-k,c.segs.map(q=>q.h));if(hs.bad)warn.push(`第 ${i+1} 格分段高度不合理`);return hs.out;});
-  const base=S.cols.map((c,i)=>{const L=c.segs.length;return c.segs[L-1].type==='gap'&&L>1?k+HS[i][L-1]:k;});
+  const base=S.cols.map((c,i)=>{const L=c.segs.length;return c.segs[L-1].type==='float'&&L>1?k+HS[i][L-1]:k;});
   const y1=H-t,y0=k+t;
-  box(0,base[0],0,t,H-base[0],D,'body');box(W-t,base[n-1],0,t,H-base[n-1],D,'body');
+  box(0,0,0,t,H,D,'body');box(W-t,0,0,t,H,D,'body');
   box(t,H-t,0,W-2*t,t,D,'body');
   S.cols.forEach((c,i)=>{
     const x0=i?xb[i]+t/2:t,x1=i<n-1?xb[i+1]-t/2:W-t,cw=x1-x0,bs=base[i];
     box(x0,bs,0,cw,t,D,'body');
     if(bs===k&&k>0)box(x0,0,D-50-t,cw,k,t,'kick');
     box(x0,bs+t,0,cw,y1-bs-t,bt,'back');
-    if(i){const lo=Math.min(base[i-1],base[i]);box(xb[i]-t/2,lo,bt,t,y1-lo,dd,'body');}
+    if(i){const lo=(base[i-1]!==k||base[i]!==k)?0:k;box(xb[i]-t/2,lo,bt,t,y1-lo,dd,'body');}
     const fl=i?xb[i]+g/2:0,fr=i<n-1?xb[i+1]-g/2:W,fw=fr-fl;
     const hs=HS[i];let yt=H;const L=c.segs.length;
     c.segs.forEach((s,j)=>{
       const yb=j===L-1?k:yt-hs[j];
-      if(s.type==='gap'){segs.push({x:fl,w:fw,yb,yt,lo:yb,up:yt,type:'gap',inn:'none',ci:i});yt=yb;return;}
-      const last=j===L-1||(j===L-2&&c.segs[L-1].type==='gap');
+      if(s.type==='float'){segs.push({x:fl,w:fw,yb,yt,lo:yb,up:yt,type:'float',inn:'none',ci:i});yt=yb;return;}
+      const last=j===L-1||(j===L-2&&c.segs[L-1].type==='float');
       if(!last)box(x0,yb-t/2,bt,cw,t,dd,'body');
       const top=yt-(j===0?1.5:g/2),bot=yb+(last?1.5:g/2),fh=top-bot;
       const lo=last?bs+t:yb+t/2,up=j===0?y1:yt-t/2,inn=s.type==='drawer'?'none':(s.in||'none');
@@ -321,7 +321,7 @@ function elev(){
     for(let i=0;i<xb.length-1;i++){const a=xb[i],b=xb[i+1];Ln(a,ty,b,ty);Ln(a,ty-tk,a,ty+tk);Ln(b,ty-tk,b,ty+tk);Tx((a+b)/2,ty-fs*.9,cm(b-a));}
     if(k>0){const lx=-pad*.3;Ln(lx,Y(0),lx,Y(k));Ln(lx-tk,Y(0),lx+tk,Y(0));Ln(lx-tk,Y(k),lx+tk,Y(k));Tx(lx-fs*1.1,Y(k/2),cm(k),1);}
     M.segs.forEach(q=>{
-      if(q.type==='gap'){if(q.yt-q.yb>fs*1.2)Tx(q.x+q.w/2,Y((q.yb+q.yt)/2),`懸空 ${cm(q.yt-q.yb)}`,0,'lb');return;}
+      if(q.type==='float'){if(q.yt-q.yb>fs*1.2)Tx(q.x+q.w/2,Y((q.yb+q.yt)/2),`懸空 ${cm(q.yt-q.yb)}`,0,'lb');return;}
       if(inner){if(q.type!=='drawer'&&q.up-q.lo>fs*2)Tx(q.x+q.w/2,Y(q.up)+fs*1.1,`淨高 ${cm(q.up-q.lo)}`+(q.inn[0]==='s'&&q.w>fs*11?`　每層 ${cm((q.up-q.lo-(+q.inn.slice(1))*t)/(+q.inn.slice(1)+1))}`:''),0,'lb');return;}
       if(q.yt-q.yb>fs*2.2&&!M.fronts.some(f=>f.key.startsWith(q.ci+'-')&&S.asg[f.key]&&f.y>=q.yb&&f.y<q.yt))Tx(q.x+q.w/2,Y((q.yb+q.yt)/2),`${TYPES[q.type]} ${cm(q.yt-q.yb)}`,0,'lb');
     });
@@ -334,7 +334,7 @@ function setIW(){if(!M)return;const t=+S.t,n=S.cols.length;M.cw.forEach((w,i)=>{
 function renderCols(){
   $('ncol').textContent=S.cols.length;
   const opt=v=>Object.entries(TYPES).map(([k2,l])=>`<option value="${k2}"${v===k2?' selected':''}>${l}</option>`).join('');
-  $('cols').innerHTML=S.cols.map((c,i)=>`<div class="cc"><div class="ch"><b>第 ${i+1} 格 <small class="iw" data-iw="${i}"></small></b><label>寬<input type="number" data-i="${i}" data-k="w" value="${c.w}" placeholder="自動" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格寬度">cm</label></div>${c.segs.map((s,j)=>`<div class="sg"><select data-i="${i}" data-j="${j}" data-k="type" aria-label="第 ${i+1} 格第 ${j+1} 段類型">${opt(s.type)}</select><select data-i="${i}" data-j="${j}" data-k="in" aria-label="第 ${i+1} 格第 ${j+1} 段內部"${s.type==='drawer'||s.type==='gap'?' disabled':''}>${Object.entries(INNER).map(([k2,l])=>`<option value="${k2}"${(s.in||'none')===k2?' selected':''}>${l}</option>`).join('')}</select><input type="number" data-i="${i}" data-j="${j}" data-k="h" value="${s.h}" placeholder="高" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格第 ${j+1} 段高度 cm"><button class="x" data-i="${i}" data-j="${j}" data-act="del" aria-label="刪除這段"${c.segs.length<2?' disabled':''}>×</button></div>${s.type==='door2'?`<div class="sp">大小片：左片寬<input type="number" data-i="${i}" data-j="${j}" data-k="sp" value="${s.sp||''}" placeholder="平分" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格第 ${j+1} 段左片門寬">cm</div>`:''}`).join('')}<button class="add" data-i="${i}" data-act="add">＋ 加一段</button></div>`).join('');
+  $('cols').innerHTML=S.cols.map((c,i)=>`<div class="cc"><div class="ch"><b>第 ${i+1} 格 <small class="iw" data-iw="${i}"></small></b><label>寬<input type="number" data-i="${i}" data-k="w" value="${c.w}" placeholder="自動" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格寬度">cm</label></div>${c.segs.map((s,j)=>`<div class="sg"><select data-i="${i}" data-j="${j}" data-k="type" aria-label="第 ${i+1} 格第 ${j+1} 段類型">${opt(s.type)}</select><select data-i="${i}" data-j="${j}" data-k="in" aria-label="第 ${i+1} 格第 ${j+1} 段內部"${s.type==='drawer'||s.type==='float'?' disabled':''}>${Object.entries(INNER).map(([k2,l])=>`<option value="${k2}"${(s.in||'none')===k2?' selected':''}>${l}</option>`).join('')}</select><input type="number" data-i="${i}" data-j="${j}" data-k="h" value="${s.h}" placeholder="高" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格第 ${j+1} 段高度 cm"><button class="x" data-i="${i}" data-j="${j}" data-act="del" aria-label="刪除這段"${c.segs.length<2?' disabled':''}>×</button></div>${s.type==='door2'?`<div class="sp">大小片：左片寬<input type="number" data-i="${i}" data-j="${j}" data-k="sp" value="${s.sp||''}" placeholder="平分" step="0.5" inputmode="decimal" aria-label="第 ${i+1} 格第 ${j+1} 段左片門寬">cm</div>`:''}`).join('')}<button class="add" data-i="${i}" data-act="add">＋ 加一段</button></div>`).join('');
   setIW();
 }
 function renderImgs(){
@@ -376,7 +376,7 @@ function exportCab(){
     return {w:r1(cs.out[i]),cells:c.segs.map((q,j)=>{const h=r1(hs.out[j]),inn=q.in||'none',sh=inn[0]==='s'?+inn.slice(1):0,rod=inn==='hang'?1:0;
       if(q.ot==='fixed'&&q.type==='door1'&&inn==='none')return {t:'fixed',h};
       if(q.type==='open'&&((q.ot==='appl'||q.ot==='gap')&&inn==='none'||q.ot==='hang'&&inn==='hang'))return {t:q.ot,h};
-      if(q.type==='gap')return {t:'gap',h};
+      if(q.type==='float')return {t:'open',h,n:0,label:'懸空'};
       if(q.type==='drawer')return {t:'drawer',h};
       if(q.type==='open')return {t:'open',h,n:sh,rod};
       const hg=q.type==='door2'?'LR':((q.hg||(i<(n-1)/2?'l':'r'))==='r'?'R':'L'),o={t:'door',h,hinge:hg,n:sh,rod};

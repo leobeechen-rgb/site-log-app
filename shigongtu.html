@@ -2635,8 +2635,8 @@ function openCabPreview(c){
   if(cl.t==='fixed')return{type:'door1',h:cl.h,in:'none',ot:'fixed'};
   if(cl.t==='drawer')return{type:'drawer',h:cl.h,in:'none'};
   if(cl.t==='hang')return{type:'open',h:cl.h,in:'hang',ot:'hang'};
-  if(cl.t==='gap')return{type:'gap',h:cl.h,in:'none'};
-  return{type:'open',h:cl.h,in:inn,ot:cl.t==='appl'?'appl':undefined};};
+  if(cl.t==='open'&&cl.label==='懸空'&&!sv&&!rod)return{type:'float',h:cl.h,in:'none'};
+  return{type:'open',h:cl.h,in:inn,ot:(cl.t==='appl'||cl.t==='gap')?cl.t:undefined};};
  const data={W:c.W,H:c.H,D:c.D,k:c.kick||0,cols:c.cols.map(col=>({w:col.w,segs:col.cells.map(seg)}))};
  data.cols.forEach(col=>{if(col.segs.length)col.segs[col.segs.length-1].h='';});
  if(data.cols.length)data.cols[data.cols.length-1].w='';
@@ -2648,7 +2648,7 @@ function openCabPreview(c){
   cc.W=num(d.W,10,1000);cc.H=num(d.H,10,400);cc.D=num(d.D,5,200);cc.kick=num(d.k,0,30);
   cc.cols=d.cols.map((col,ci)=>({w:num(col.w,1,1000),cells:(col.cells||[]).map((cl,ri)=>{const o=old[ci]&&old[ci].cells[ri];const n={t:['door','drawer','open','appl','gap','fixed','hang'].includes(cl.t)?cl.t:'open',h:num(cl.h,1,400)};
     if(n.t==='door'){n.hinge=['L','R','LR'].includes(cl.hinge)?cl.hinge:'L';if(n.hinge==='LR'&&+cl.split>0)n.split=num(cl.split,1,500);}if(n.t==='door'||n.t==='open'){n.n=num(cl.n,0,20)|0;if(cl.rod)n.rod=1;}
-    if(o&&o.t===n.t){if(o.label)n.label=o.label;if(o.sh&&n.n===cellShelves(o).length)n.sh=o.sh;if(o.rodAt&&n.rod)n.rodAt=o.rodAt;if(o.noDiv)n.noDiv=o.noDiv;}return n;})}));
+    if(cl.label==='懸空'&&n.t==='open')n.label='懸空';else if(o&&o.t===n.t&&o.label&&o.label!=='懸空')n.label=o.label;if(o&&o.t===n.t){if(o.sh&&n.n===cellShelves(o).length)n.sh=o.sh;if(o.rodAt&&n.rod)n.rodAt=o.rodAt;if(o.noDiv)n.noDiv=o.noDiv;}return n;})}));
   P.sheets.filter(x=>x.cab===cc.id&&!x.lock).forEach(x=>{x.scale=cabAutoScale(cc);cabFit(x,cc);});commit();renderPanel();render();});}
  if(!window.__cab3dMsg){window.__cab3dMsg=1;addEventListener('message',async ev=>{if(ev.origin!==location.origin||!ev.data||ev.data.hb!=='cab3d')return;const cc=P.cabs.find(x=>x.id===prevCab);const src=ev.data.src;if(!cc||typeof src!=='string'||!src.startsWith('data:image/'))return;
   try{await idbPut(cab3dKey(cc),src);const img=new Image();await new Promise(r=>{img.onload=img.onerror=r;img.src=src;});CAB3D[cc.id]={img,src};cc.img3d=1;commit();renderPanel();render();}catch(_){}});}
