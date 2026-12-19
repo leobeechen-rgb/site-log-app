@@ -867,6 +867,7 @@ async function cab3dReady(){await Promise.all(P.cabs.filter(c=>c.img3d).map(asyn
 function cab3dShrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const r=Math.min(1,1800/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.9));};im.onerror=()=>{URL.revokeObjectURL(u);rej();};im.src=u;});}
 function cab3dUpload(c){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const src=await cab3dShrink(f);await idbPut(cab3dKey(c),src);const img=new Image();await new Promise(r=>{img.onload=img.onerror=r;img.src=src;});CAB3D[c.id]={img,src};c.img3d=1;commit();renderPanel();render();toast('3D 參考圖已放到材料說明下方');}catch(e){toast('這張圖讀不到，換一張試試');}};inp.click();}
+const cabFlo=col=>{const l=col&&col.cells[col.cells.length-1];return !!(l&&l.t==='open'&&l.label==='懸空'&&col.cells.length>1);};
 function buildCab(sh,c){
  const S=sh.scale,k=S/10,b=PB(k),W=c.W,H=c.H,D=c.D,kick=c.kick;const st={L:'CAB',w:.25,col:'k'};const TH=1.8;
  const selC=cur.sheet===sh.id?cur.cell:null;const RD={tcol:'r',tL:'CAB-DIMT',size:3.5};const DV=sh.view==='dim';
@@ -879,16 +880,16 @@ function buildCab(sh,c){
    if(ri===0||col.cells[ri-1].t==='gap')b.l([gx,y0],[gx+col.w,y0],S5);
    if(ri===col.cells.length-1||col.cells[ri+1].t==='gap')b.l([gx,y1],[gx+col.w,y1],S5);});
   if(kick>0&&col.cells.length&&col.cells[col.cells.length-1].t!=='gap'){b.rect(gx,-kick,col.w,kick,{...st,w:.25});hatchPoly([[gx,-kick],[gx+col.w,-kick],[gx+col.w,0],[gx,0]],45,1.2*k,[0,0]).forEach(([p,q])=>b.l(p,q,{L:'CAB',w:.08,col:'lg'}));}gx+=col.w;});}
- let x=0;c.cols.forEach((col,ci)=>{let y=-H;col.cells.forEach((cl,ri)=>{const x0=x,x1=x+col.w,y0=y,y1=y+cl.h;const w=col.w,hh=cl.h;const g=.3;
+ let x=0;c.cols.forEach((col,ci)=>{let y=-H;col.cells.forEach((cl,ri)=>{const x0=x,x1=x+col.w,y0=y,y1=y+cl.h;const w=col.w,hh=cl.h;const g=.3;const xl=ci===0?TH:x0+TH/2,xr=ci===c.cols.length-1?W-TH:x1-TH/2;
   b.rect(x0,y0,w,hh,{hit:1,fill:'none',h:`cell:${ci}:${ri}`});
   if(selC&&selC[0]===ci&&selC[1]===ri)b.rect(x0,y0,w,hh,{sel:1,fill:'none'});
-  if(ri>0)b.l([x0,y0],[x1,y0],{...st,w:.3});
+  if(ri>0){if(DV){b.l([xl,y0-TH/2],[xr,y0-TH/2],{...st,w:.18});b.l([xl,y0+TH/2],[xr,y0+TH/2],{...st,w:.18});}else b.l([x0,y0],[x1,y0],{...st,w:.3});}
   if(cl.t==='gap'){if(hh*10/S>5.5)b.t([(x0+x1)/2,(y0+y1)/2],cl.label||'牆面',2,{L:'CAB',col:'g',anc:'middle',bl:'mid'});y=y1;return;}
   const cx=(x0+x1)/2,cy=(y0+y1)/2;const pan=()=>b.rect(x0+g,y0+g,w-2*g,hh-2*g,{...st,w:.25});
   const hl=(ax,ay,bx,by,cx2,cy2)=>{b.l([ax,ay],[cx2,cy2],{...st,w:.13,dash:'dash'});b.l([bx,by],[cx2,cy2],{...st,w:.13,dash:'dash'});};
   if(DV){
    switch(cl.t){
-    case 'door':case 'open':{cellShelves(cl).forEach(o=>{const yy=y0+o;b.rect(x0+TH,yy-TH/2,w-2*TH,TH,{...st,w:.13,fill:'poche'});});cellRodYs(cl).forEach(o=>{const ry=y0+o;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});});
+    case 'door':case 'open':{cellShelves(cl).forEach(o=>{const yy=y0+o;b.rect(xl,yy-TH/2,xr-xl,TH,{...st,w:.18,fill:'w'});});cellRodYs(cl).forEach(o=>{const ry=y0+o;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});});
      break;}
     case 'drawer':{pan();b.rect(x0+TH+1,y0+2,w-2*TH-2,Math.max(1,hh-4),{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});break;}
     case 'hang':{const ry=y0+6;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});break;}
@@ -899,15 +900,16 @@ function buildCab(sh,c){
    case 'door':pan();if(cl.hinge==='LR'){const mx=cl.split>0&&cl.split<w?x0+cl.split:cx;b.l([mx,y0+g],[mx,y1-g],{...st,w:.25});hl(mx,y0,mx,y1,x0,cy);hl(mx,y0,mx,y1,x1,cy);}else if(cl.hinge==='up'){hl(x0,y1,x1,y1,cx,y0);}else if(cl.hinge==='R'){hl(x0,y0,x0,y1,x1,cy);}else hl(x1,y0,x1,y1,x0,cy);
     cellShelves(cl).forEach(o=>{const yy=y0+o;b.l([x0+TH,yy],[x1-TH,yy],{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});});break;
    case 'drawer':{pan();const hw=Math.min(w*.36,24);b.l([cx-hw/2,y0+Math.min(4,hh*.2)],[cx+hw/2,y0+Math.min(4,hh*.2)],{...st,w:.35});break;}
-   case 'open':{cellShelves(cl).forEach(o=>{const yy=y0+o;b.rect(x0+TH,yy-TH/2,w-2*TH,TH,{...st,w:.13,fill:'poche'});});cellRodYs(cl).forEach(o=>{const ry=y0+o;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});});break;}
+   case 'open':{cellShelves(cl).forEach(o=>{const yy=y0+o;b.rect(xl,yy-TH/2,xr-xl,TH,{...st,w:.18,fill:'w'});});cellRodYs(cl).forEach(o=>{const ry=y0+o;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});});break;}
    case 'hang':{const ry=y0+6;b.l([x0+3,ry],[x1-3,ry],{...st,w:.4});b.pl([[cx,ry],[cx,ry+2],[cx-8,ry+9],[cx+8,ry+9],[cx,ry+2]],{...st,w:.13});break;}
    case 'appl':{const m=Math.min(2.5,hh*.1);b.rect(x0+m,y0+m,w-2*m,hh-2*m,{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});break;}
    case 'fixed':b.l([x0,y0],[x1,y1],{...st,w:.1,col:'g'});b.l([x1,y0],[x0,y1],{...st,w:.1,col:'g'});break;
   }
   const lab=cl.label||(DV&&cl.t==='door'?'':CELL[cl.t]);if(lab&&hh*10/S>5.5&&!(DV&&(cellShelves(cl).length||cl.rod))){b.t([cx,cy+(cl.t==='hang'?4*k:0)],lab,Math.min(2.2,w*10/S/ (tw(lab,1)+.5)),{L:'CAB',col:'g',anc:'middle',bl:'mid'});}
   y=y1;});
-  if(ci>0&&!GAP){let yy=-H;col.cells.forEach(cl=>{const y1=yy+cl.h;if(!cl.noDiv)b.l([x,yy],[x,y1],{...st,w:.4});yy=y1;});}x+=col.w;});
- if(DV&&!GAP){b.l([TH,-H+TH],[TH,-kick-TH],{...st,w:.13});b.l([W-TH,-H+TH],[W-TH,-kick-TH],{...st,w:.13});b.l([TH,-H+TH],[W-TH,-H+TH],{...st,w:.13});b.l([TH,-kick-TH],[W-TH,-kick-TH],{...st,w:.13});}
+  if(ci>0&&!GAP){let yy=-H;col.cells.forEach((cl,ri)=>{const y1=yy+cl.h;if(!cl.noDiv){if(DV){const last=ri===col.cells.length-1,flo=cabFlo(col)||cabFlo(c.cols[ci-1]),ya=Math.max(yy,-H+TH),yb=last&&!flo?Math.min(y1,-kick-TH):y1;b.l([x-TH/2,ya],[x-TH/2,yb],{...st,w:.18});b.l([x+TH/2,ya],[x+TH/2,yb],{...st,w:.18});}else b.l([x,yy],[x,y1],{...st,w:.4});}yy=y1;});}x+=col.w;});
+ if(DV&&!GAP){const fl0=cabFlo(c.cols[0]),fl1=cabFlo(c.cols[c.cols.length-1]);b.l([TH,-H+TH],[TH,fl0?-kick:-kick-TH],{...st,w:.18});b.l([W-TH,-H+TH],[W-TH,fl1?-kick:-kick-TH],{...st,w:.18});b.l([TH,-H+TH],[W-TH,-H+TH],{...st,w:.18});
+  let bx=0;c.cols.forEach((col,ci)=>{const a=ci===0?TH:bx+TH/2,e=ci===c.cols.length-1?W-TH:bx+col.w-TH/2;if(!cabFlo(col))b.l([a,-kick-TH],[e,-kick-TH],{...st,w:.18});bx+=col.w;});}
  /* elevation dims */
  const dy=5*k;let xs=0;const xcum=[0];c.cols.forEach(col=>{xs+=col.w;xcum.push(xs);});
  if(DV){if(c.cols.length>1)for(let i=0;i+1<xcum.length;i++)drawDim(b,[xcum[i],0],[xcum[i+1],0],dy,k,null,RD);
@@ -921,15 +923,15 @@ function buildCab(sh,c){
  /* ----- section ----- */
  const X0=W+cabGap(c,k),sc=c.cols[Math.min(c.sec||0,c.cols.length-1)];
  const sSeg=cabSegs(sc,H,kick);
- sSeg.forEach(([ya,yb])=>{b.rect(X0,ya,D,yb-ya,{...st,w:.5,fill:'w'});b.rect(X0,ya,D-.8,TH,{...st,w:.13,fill:'poche'});b.rect(X0,yb-TH,D-.8,TH,{...st,w:.13,fill:'poche'});b.rect(X0+D-.8,ya,.8,yb-ya,{...st,w:.13,fill:'w'});});
+ const sFlo=cabFlo(sc);sSeg.forEach(([ya,yb])=>{b.rect(X0,ya,D,yb-ya,{...st,w:.5,fill:'w'});b.rect(X0,ya,D-.8,TH,{...st,w:.18,fill:DV?'w':'poche'});if(!(sFlo&&Math.abs(yb+kick)<.01))b.rect(X0,yb-TH,D-.8,TH,{...st,w:.18,fill:DV?'w':'poche'});b.rect(X0+D-.8,ya,.8,yb-ya,{...st,w:.13,fill:'w'});});
  if(kick>0&&sc.cells.length&&sc.cells[sc.cells.length-1].t!=='gap'){b.rect(X0+5,-kick,TH,kick,{...st,w:.25,fill:'w'});b.l([X0+5,0],[X0+D,0],{...st,w:.25});}
  if(!DV){const hasF=c.cols.some(col=>col.cells.some(cl=>cl.t==='door'||cl.t==='drawer'));if(hasF)sSeg.forEach(([ya,yb])=>b.rect(X0-TH,ya+.2,TH,yb-ya-.4,{...st,w:.25,fill:'w'}));}
  let yy=-H;if(DV)sc.cells.forEach((cl,ri)=>{const y0=yy,y1=yy+cl.h,hh=cl.h;
   if(cl.t==='gap'){yy=y1;return;}
-  if(ri>0&&sc.cells[ri-1].t!=='gap')b.rect(X0,y0-TH/2,D-.8,TH,{...st,w:.13,fill:'poche'});
+  if(ri>0&&sc.cells[ri-1].t!=='gap')b.rect(X0,y0-TH/2,D-.8,TH,{...st,w:.18,fill:DV?'w':'poche'});
   if(cl.t==='door'||cl.t==='drawer')b.rect(X0-TH,y0+.2,TH,hh-.4,{...st,w:.25,fill:'w'});
   if(cl.t==='drawer')b.rect(X0+1.5,y0+3,D-8,Math.max(2,hh-6),{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});
-  cellShelves(cl).forEach(o=>{const sy=y0+o;b.rect(X0+2,sy-TH/2,D-4,TH,{...st,w:.1,fill:'poche'});});cellRodYs(cl).forEach(o=>b.c([X0+D/2,y0+o],1.3,{...st,w:.25,fill:'w'}));
+  cellShelves(cl).forEach(o=>{const sy=y0+o;b.rect(X0,sy-TH/2,D-.8,TH,{...st,w:.18,fill:'w'});});cellRodYs(cl).forEach(o=>b.c([X0+D/2,y0+o],1.3,{...st,w:.25,fill:'w'}));
   if(cl.t==='hang'){b.c([X0+D/2,y0+6],1.3,{...st,w:.25,fill:'w'});}
   if(cl.t==='appl'){const ad=Math.min(D-8,45);b.rect(X0+2,y0+2,ad,Math.max(2,hh-5),{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});}
   yy=y1;});
