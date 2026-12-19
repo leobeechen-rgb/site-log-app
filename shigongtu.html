@@ -2349,7 +2349,7 @@ function renderSheets(){
  const cabOn=sh.kind==='cab';
  h+=cabs.length?`<button class="nav" data-sheet="${cabOn?sh.id:cabs[0].id}" aria-current="${cabOn}">${ic('cab')}<span>櫃體施工圖</span><code>${cabN} 座</code></button>`:`<button class="nav" data-act="newcab" aria-current="false">${ic('cab')}<span>櫃體施工圖</span><code>＋</code></button>`;
  const woodOn=sh.kind==='wood';
- h+=woods.length?`<button class="nav" data-sheet="${woodOn?sh.id:woods[0].id}" aria-current="${woodOn}">${ic('wood')}<span>木作施工圖</span><code>${woods.length} 張</code></button>`:`<button class="nav" data-act="woodPick" aria-current="false">${ic('wood')}<span>木作施工圖</span><code>${cur.woodPick?'－':'＋'}</code></button>`+(cur.woodPick?Object.entries({wall:'牆面造型',ceil:'天花剖面',door:'門片門框'}).map(([k,n])=>`<button class="nav" data-act="newwood" data-wt="${k}" aria-current="false" style="grid-template-columns:1fr;padding:10px 22px 10px 80px;font-size:13.5px"><span>＋ ${n}</span></button>`).join(''):'');
+ /* 木作施工圖已從選單移除（2026-12-19）；舊資料保留在案件裡 */
  h+=`<div class="sfoot"><hr><img class="slogo" src="${HERF_LOGO}" alt="赫柏空間設計"><b>HERFULSINS</b><small>INTERIOR DESIGN</small></div>`;
  $('#sheets').innerHTML=h;
  /* tab strip */
@@ -2748,7 +2748,7 @@ function openExport(){
  const m=document.createElement('div');m.className='modal';
  m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="exT"><header><h2 id="exT">出圖</h2><p>A3 橫式。PDF 直接印給師傅，DXF 可以用 AutoCAD 開啟繼續修改。</p></header><div class="bd">
   <div class="acts" style="margin-bottom:8px"><button class="btn sm" data-x="all">全選</button><button class="btn sm" data-x="none">全不選</button></div>
-  <div class="shlist">${P.sheets.map(s=>`<label><input type="checkbox" value="${s.id}" checked><code>${esc(s.code)}</code><span>${esc(sheetTitle(s))}</span></label>`).join('')}</div>
+  <div class="shlist">${P.sheets.filter(s=>s.kind!=='wood').map(s=>`<label><input type="checkbox" value="${s.id}" checked><code>${esc(s.code)}</code><span>${esc(sheetTitle(s))}</span></label>`).join('')}</div>
   <label class="fld"><span>PDF 解析度</span><select id="exDpi"><option value="150">150 dpi（檔案小）</option><option value="200" selected>200 dpi（建議）</option><option value="300">300 dpi（細線最清楚）</option></select></label>
   <div class="prog" hidden><i></i></div><p class="fine" id="exMsg" style="margin:8px 0 0"></p></div>
   <footer><button class="btn" data-x="close">關閉</button><button class="btn" data-x="dxf">匯出 DXF</button><button class="btn pri" data-x="pdf">匯出 PDF</button></footer></div>`;
@@ -2796,7 +2796,7 @@ function init(){
  const curId=lsGet(LS.cur);let ok=curId&&loadProject(curId)&&!P.sample;
  if(!ok){for(const i of projIndex()){if(i.sample)continue;if(loadProject(i.id)&&!P.sample){ok=true;break;}}}
  let fresh=false;if(!ok){P=newProject('新案件');BG=null;saveNow();fresh=true;}
- try{const u=JSON.parse(lsGet(LS.ui)||'{}');if(u.sheet&&P.sheets.find(s=>s.id===u.sheet))cur.sheet=u.sheet;}catch(e){}
+ try{const u=JSON.parse(lsGet(LS.ui)||'{}');if(u.sheet&&P.sheets.find(s=>s.id===u.sheet&&s.kind!=='wood'))cur.sheet=u.sheet;}catch(e){}
  cfLoad();loadCAD();refitFramesOnce();histReset();renderAll();requestAnimationFrame(fitView);
  if(fresh)setTimeout(()=>toast('新案件：按右上角「匯入 CAD」放入平面圖（或直接把 DWG 拖進畫面），也可以用上方「牆」工具開始畫',6000),600);
  new ResizeObserver(()=>render()).observe(stage);
