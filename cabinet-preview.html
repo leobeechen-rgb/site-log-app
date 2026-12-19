@@ -356,8 +356,22 @@ function update(doFit){
   M=model();build3D();if(doFit)fit();elev();draw();
   const lay=S.cols.map(c=>c.segs.map(s=>TYPES[s.type]).join('＋')).join('｜');
   $('sum').innerHTML=`<b>${S.W} × ${S.H} × ${S.D} cm</b>　${S.cols.length} 格（${lay}）　門片 ${M.fronts.length} 片`+(M.warn.length?`　<span class="warn">${M.warn.join('；')}</span>`:'');
-  save();
+  save();sendBack();
 }
+/* 從施工圖開啟時：把分格送回施工圖 */
+function exportCab(){
+  const W=S.W*10,k=S.k*10,cs=split(W,S.cols.map(c=>c.w)),n=S.cols.length,r1=v=>Math.round(v)/10;
+  return {W:S.W,H:S.H,D:S.D,k:S.k,cols:S.cols.map((c,i)=>{const hs=split(S.H*10-k,c.segs.map(q=>q.h));
+    return {w:r1(cs.out[i]),cells:c.segs.map((q,j)=>{const h=r1(hs.out[j]),inn=q.in||'none',sh=inn[0]==='s'?+inn.slice(1):0,rod=inn==='hang'?1:0;
+      if(q.ot==='fixed'&&q.type==='door1'&&inn==='none')return {t:'fixed',h};
+      if(q.type==='open'&&((q.ot==='appl'||q.ot==='gap')&&inn==='none'||q.ot==='hang'&&inn==='hang'))return {t:q.ot,h};
+      if(q.type==='drawer')return {t:'drawer',h};
+      if(q.type==='open')return {t:'open',h,n:sh,rod};
+      const hg=q.type==='door2'?'LR':((q.hg||(i<(n-1)/2?'l':'r'))==='r'?'R':'L');
+      return {t:'door',h,hinge:hg,n:sh,rod};})};})};
+}
+let sentJ='',sendT=0;
+function sendBack(first){if(!FROM||parent===window)return;const d=exportCab(),j=JSON.stringify(d);if(first){sentJ=j;return;}if(j===sentJ)return;sentJ=j;clearTimeout(sendT);sendT=setTimeout(()=>{try{parent.postMessage({hb:'cab',d},location.origin);}catch(_){}},300);}
 function toggle(key){return;
   if(!S.cur){flash('請先上傳並選一張門片圖');return;}
   if(S.asg[key]===S.cur)delete S.asg[key];else S.asg[key]=S.cur;
@@ -416,7 +430,7 @@ async function start(d){
     $('hdr').style.display='none';
   }
   S.imgs=(S.imgs||[]).filter(m=>typeof m.src==='string'&&m.src.startsWith('data:image/'));
-  init3D();syncUI();update(true);
+  init3D();syncUI();update(true);sendBack(true);
   await Promise.all(S.imgs.map(m=>loadImg(m.id,m.src)));
   update();
 }

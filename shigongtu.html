@@ -2099,7 +2099,7 @@ function setTool(t){
  setHint();renderTools();renderPanel();render();
 }
 const HINTS={cabpick:'在 CAD 平面圖上點一下櫃體的外框裡面，會依外框自動帶入寬、深並建立施工圖；沒有封閉外框時改點兩個對角',autodim:'沿著有插座的那面牆：點牆的起點、再點終點，最後移動滑鼠決定尺寸線在哪一側再點一下',set:'移到牆邊點一下放下整組；按住 Alt 自由擺放',setpick:'點選要放進套組的符號，選好後在右側按「儲存套組」',autolight:'點一下要配燈的空間；還沒畫空間的話，點在 CAD 平面圖的房間裡面會自動偵測範圍',select:'點選物件編輯；拖曳空白處平移畫面，滾輪縮放',wall:'點一下開始，連續點畫出牆，雙擊或 Esc 結束；按住拖曳畫單一道牆',open:'把游標移到牆上，點一下放置；門往游標那一側開',room:'拖曳拉出矩形空間，或逐點點出形狀，點回起點完成',cab:'點一下放置櫃體，會自動建立一張櫃體施工圖',dim:'點兩個點，再移動滑鼠決定尺寸線位置',text:'點一下放置文字，在右側面板輸入內容',paint:'在右側選材質，再點空間套用',sym:'在右側選符號，點一下放置；靠近牆會自動貼齊牆面',line:'逐點畫線，雙擊或 Esc 結束',czone:'拖曳拉出天花分區（包樑、降板），或逐點點出形狀',calib:'在底圖上點一段已知長度的兩端'};
-function setHint(){let t=HINTS[cur.tool]||'';if(cur.tool==='czone'&&cur.czKind==='curtain')t='沿著窗邊拖曳拉出窗簾盒（深度通常 15–20 公分）；放大畫面比較好拉細長條';if(cur.tool==='czone'&&cur.czKind==='ac')t='沿著冷氣管線路徑拖曳拉出包管範圍，或逐點點出 L 形';if(cur.tool==='line')t=cur.lineType==='circuit'?'從開關開始，依序點燈具，雙擊結束；會自動吸附符號中心':'逐點畫出'+LINE[cur.lineType].n+'，雙擊或 Esc 結束';if(sheet().kind==='cab'&&cur.tool==='select')t='點一格可以直接編輯；櫃體尺寸、分格和材料在右側面板';if(sheet().kind==='wood'&&cur.tool==='select')t='尺寸、分割和材料在右側面板輸入，圖會跟著更新';$('#hint').textContent=t;}
+function setHint(){let t=HINTS[cur.tool]||'';if(cur.tool==='czone'&&cur.czKind==='curtain')t='沿著窗邊拖曳拉出窗簾盒（深度通常 15–20 公分）；放大畫面比較好拉細長條';if(cur.tool==='czone'&&cur.czKind==='ac')t='沿著冷氣管線路徑拖曳拉出包管範圍，或逐點點出 L 形';if(cur.tool==='line')t=cur.lineType==='circuit'?'從開關開始，依序點燈具，雙擊結束；會自動吸附符號中心':'逐點畫出'+LINE[cur.lineType].n+'，雙擊或 Esc 結束';if(sheet().kind==='cab'&&cur.tool==='select')t='尺寸和材料在右側面板；分格請按右側「分格編輯（3D）」';if(sheet().kind==='wood'&&cur.tool==='select')t='尺寸、分割和材料在右側面板輸入，圖會跟著更新';$('#hint').textContent=t;}
 
 /* ---------- create ---------- */
 function addWall(a,b){if(dist(a,b)<5)return false;P.walls.push({id:uid(),a:[...a],b:[...b],kind:cur.wallKind,t:WK[cur.wallKind].t,j:cur.wallJ});commit();return true;}
@@ -2216,7 +2216,7 @@ function selectDown(h,st,w){
  if(h.startsWith('vtx:')&&o){drag={...st,type:'vtx',i:+h.slice(4)};return;}
  if(h.startsWith('lvtx:')&&o){drag={...st,type:'lvtx',i:+h.slice(5)};return;}
  if(h.startsWith('dend:')&&o){drag={...st,type:'dend',i:+h.slice(5)};return;}
- if(h.startsWith('cell:')){const[,ci,ri]=h.split(':');cur.cell=[+ci,+ri];cur.col=+ci;cur.tab='grid';dirty=true;renderPanel();render();const r=pb.querySelector(`[data-row="${ci}-${ri}"]`);if(r)r.scrollIntoView({block:'center',behavior:'smooth'});drag={...st,type:'pan',vx:view.x,vy:view.y};return;}
+ if(h.startsWith('cell:')){const[,ci,ri]=h.split(':');cur.cell=[+ci,+ri];cur.col=+ci;cur.tab='size';dirty=true;renderPanel();render();const r=pb.querySelector(`[data-row="${ci}-${ri}"]`);if(r)r.scrollIntoView({block:'center',behavior:'smooth'});drag={...st,type:'pan',vx:view.x,vy:view.y};return;}
  if(h.startsWith('legend:')){const sh=sheet();const k=sh.scale/10;const o0=legendOrg(sh,k);if(o0){drag={...st,type:'legendmove',org:[o0[0],o0[1]]};return;}}
  const types=['wall','open','room','sym','line','dim','text','cab','czone'];const t=h.split(':')[0];
  if(types.includes(t)){if(cur.sel!==h){cur.sel=h;cur.tab='props';renderPanel();}const s=selObj();
@@ -2371,10 +2371,10 @@ function renderAll(){renderSheets();renderTools();setHint();renderPanel();$('#pn
 /* ---------- panel ---------- */
 function renderSheetsNavOnly(){const sh=sheet();const projOn=cur.tab==='proj'&&!isDet(sh);document.querySelectorAll('#sheets .nav').forEach(n=>{const on=n.dataset.act==='projTab'?projOn:(n.dataset.sheet?(isDet(sh)?P.sheets.find(x=>x.id===n.dataset.sheet)?.kind===sh.kind:n.dataset.sheet===cur.sheet&&!projOn):false);n.setAttribute('aria-current',String(on));});}
 function openPanel(){$('#panel').classList.add('open');}
-const WOODTABS=[['size','尺寸'],['mat','材料'],['sheet','圖面']],CABTABS=[['size','尺寸'],['grid','分格'],['mat','材料'],['sheet','圖面']],PLANTABS=[['props','屬性'],['lib','圖庫'],['sheet','圖面'],['proj','案件']];
+const WOODTABS=[['size','尺寸'],['mat','材料'],['sheet','圖面']],CABTABS=[['size','尺寸'],['mat','材料'],['sheet','圖面']],PLANTABS=[['props','屬性'],['lib','圖庫'],['sheet','圖面'],['proj','案件']];
 function panelHead(){const sh=sheet();
  if(sh.kind==='wood'&&cur.tab!=='proj'){if(!WOODTABS.some(t=>t[0]===cur.tab))cur.tab='size';const w=woodOfSheet(sh);return{title:'木作施工圖',chip:w?w.tag:sh.code,tabs:WOODTABS};}
- if(sh.kind==='cab'&&cur.tab!=='proj'){if(!CABTABS.some(t=>t[0]===cur.tab))cur.tab=cur.cell?'grid':'size';const c=cabOfSheet(sh);return{title:'櫃體設定',chip:c?c.tag:sh.code,tabs:CABTABS};}
+ if(sh.kind==='cab'&&cur.tab!=='proj'){if(!CABTABS.some(t=>t[0]===cur.tab))cur.tab='size';const c=cabOfSheet(sh);return{title:'櫃體設定',chip:c?c.tag:sh.code,tabs:CABTABS};}
  const o=cur.tab==='props'?selObj():null;const TN={wall:'牆',open:'門窗',room:'空間',sym:'符號',line:'線',dim:'尺寸線',text:'文字',cab:'櫃體',czone:(o&&o.kind==='curtain')?'窗簾盒':(o&&o.kind==='ac')?'冷氣包管':'天花分區',legend:'圖示說明'};
  const title=cur.tab==='proj'?'案件總覽':cur.tab==='lib'?'圖庫':cur.tab==='sheet'?'圖面設定':o?(TN[o.t]||'屬性')+'設定':(NAVN[sh.kind]||'屬性');
  return{title,chip:sh.code||'',tabs:isDet(sh)?[]:PLANTABS};}
@@ -2464,9 +2464,9 @@ function cabPanelHTML(c,tab){
  const inner=cabInner(c);const ic=(p)=>`<svg viewBox="0 0 24 24">${p}</svg>`;
  const lk=c.src==='cad';const DR=(f,v,b,i,ro)=>`<label class="dimrow"><b>${b}</b><i>${i}</i><input type="number" data-f="${f}" value="${esc(v)}" min="0" inputmode="decimal" aria-label="${b} ${i}"${ro?' readonly title="跟著平面圖" style="background:var(--chrome2);color:var(--ink2)"':''}><span>cm</span></label>`;
  const linkBox=lk?`<div style="border:1px solid ${c.lost?'var(--warn)':'var(--rule)'};background:${c.lost?'var(--warn-soft)':'var(--chrome2)'};border-radius:5px;padding:10px 12px;margin:0 0 12px"><p style="margin:0 0 4px;font-weight:600">${c.lost?'平面圖找不到這座櫃體':'已連動平面圖 CAD'}</p><p class="fine" style="margin:0 0 8px">${c.lost?'重新匯入的 CAD 裡找不到原本的外框，寬深先保留。可到平面圖用「櫃體」工具重新點選。':'寬、深依 CAD 外框自動帶入；改 CAD 後重新匯入，施工圖會一起更新。'}${c.linkNote?'<br>'+esc(c.linkNote):''}</p><div class="acts"><button class="btn sm" data-act="cabResync">重新比對平面圖</button><button class="btn sm" data-act="cabUnlink">解除連動</button></div></div>`:'';
- if(tab==='size')return `<section class="sec">${linkBox}${DR('cab.W',c.W,'寬','W',lk)}${DR('cab.H',c.H,'高','H')}${DR('cab.D',c.D,'深','D',lk)}${DR('cab.kick',c.kick,'踢','K')}<p class="fine" style="margin:2px 0 0">改寬度會依比例分配到各欄。內部可用高度 ${inner} cm。</p></section>
+ if(tab==='size')return `<section class="sec"><button class="btn pri full" data-act="cabPreview" style="margin-bottom:12px">分格編輯（3D）</button>${linkBox}${DR('cab.W',c.W,'寬','W',lk)}${DR('cab.H',c.H,'高','H')}${DR('cab.D',c.D,'深','D',lk)}${DR('cab.kick',c.kick,'踢','K')}<p class="fine" style="margin:2px 0 0">改寬度會依比例分配到各欄。內部可用高度 ${inner} cm。</p></section>
   <section class="sec">${cabPreview(c)}<div class="r2">${I('cab.tag',c.tag,{label:'編號'})}${I('cab.name',c.name,{label:'名稱'})}</div></section>
-  <section class="sec"><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cabAuto">自動比例並置中</button>${c.solo?'':'<button class="btn" data-act="cabPlan">在平面圖上找到它</button>'}<button class="btn" data-act="cabPreview">3D 預覽</button></div><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cab3dUp">${c.img3d?'更換 3D 參考圖':'上傳 3D 參考圖'}</button>${c.img3d?'<button class="btn" data-act="cab3dDel">移除 3D 圖</button>':''}</div><p class="fine" style="margin:0 0 8px">3D 參考圖會放在出圖的材料說明下方，給師傅看樣式。</p><button class="btn dng full" data-act="cabDel">刪除櫃體</button></section>`;
+  <section class="sec"><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cabAuto">自動比例並置中</button>${c.solo?'':'<button class="btn" data-act="cabPlan">在平面圖上找到它</button>'}</div><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cab3dUp">${c.img3d?'更換 3D 參考圖':'上傳 3D 參考圖'}</button>${c.img3d?'<button class="btn" data-act="cab3dDel">移除 3D 圖</button>':''}</div><p class="fine" style="margin:0 0 8px">3D 參考圖會放在出圖的材料說明下方，給師傅看樣式。</p><button class="btn dng full" data-act="cabDel">刪除櫃體</button></section>`;
  if(tab==='mat')return `<section class="sec"><h3>材料說明<small>SPEC</small></h3>${CAB_SPEC.map(([k,l])=>I('spec.'+k,(c.spec||{})[k]||'',{label:l})).join('')}<p class="fine" style="margin:0">會標註在施工圖上。</p></section>`;
  let h=`<section class="sec"><h3>分欄與分格<small>由上往下</small></h3><ul class="cols">`;
  c.cols.forEach((col,ci)=>{const sum=col.cells.reduce((s,x)=>s+x.h,0);const diff=inner-sum;
@@ -2632,23 +2632,30 @@ let prevCab=null;
 function openCabPreview(c){
  const seg=cl=>{const sv=cellShelves(cl).length,rod=cellRodYs(cl).length>0,inn=rod?'hang':sv?'s'+Math.min(8,sv):'none';
   if(cl.t==='door')return{type:cl.hinge==='LR'?'door2':'door1',h:cl.h,in:inn,hg:cl.hinge==='R'?'r':'l'};
-  if(cl.t==='fixed')return{type:'door1',h:cl.h,in:'none'};
+  if(cl.t==='fixed')return{type:'door1',h:cl.h,in:'none',ot:'fixed'};
   if(cl.t==='drawer')return{type:'drawer',h:cl.h,in:'none'};
-  if(cl.t==='hang')return{type:'open',h:cl.h,in:'hang'};
-  return{type:'open',h:cl.h,in:inn};};
+  if(cl.t==='hang')return{type:'open',h:cl.h,in:'hang',ot:'hang'};
+  return{type:'open',h:cl.h,in:inn,ot:(cl.t==='appl'||cl.t==='gap')?cl.t:undefined};};
  const data={W:c.W,H:c.H,D:c.D,k:c.kick||0,cols:c.cols.map(col=>({w:col.w,segs:col.cells.map(seg)}))};
  data.cols.forEach(col=>{if(col.segs.length)col.segs[col.segs.length-1].h='';});
  if(data.cols.length)data.cols[data.cols.length-1].w='';
  const e3=c.img3d&&CAB3D[c.id];if(e3&&e3.src)data.ref=e3.src;
  try{localStorage.setItem('hb-cabinet-import',JSON.stringify(data));}catch(e){delete data.ref;try{localStorage.setItem('hb-cabinet-import',JSON.stringify(data));}catch(e2){toast('無法開啟預覽');return;}}
  prevCab=c.id;
+ if(!window.__cabMsg){window.__cabMsg=1;addEventListener('message',ev=>{if(ev.origin!==location.origin||!ev.data||ev.data.hb!=='cab')return;const cc=P.cabs.find(x=>x.id===prevCab),d=ev.data.d;if(!cc||!d||!Array.isArray(d.cols)||!d.cols.length)return;
+  const num=(v,a,b)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):a;};const old=cc.cols;
+  cc.W=num(d.W,10,1000);cc.H=num(d.H,10,400);cc.D=num(d.D,5,200);cc.kick=num(d.k,0,30);
+  cc.cols=d.cols.map((col,ci)=>({w:num(col.w,1,1000),cells:(col.cells||[]).map((cl,ri)=>{const o=old[ci]&&old[ci].cells[ri];const n={t:['door','drawer','open','appl','gap','fixed','hang'].includes(cl.t)?cl.t:'open',h:num(cl.h,1,400)};
+    if(n.t==='door')n.hinge=['L','R','LR'].includes(cl.hinge)?cl.hinge:'L';if(n.t==='door'||n.t==='open'){n.n=num(cl.n,0,20)|0;if(cl.rod)n.rod=1;}
+    if(o&&o.t===n.t){if(o.label)n.label=o.label;if(o.sh&&n.n===cellShelves(o).length)n.sh=o.sh;if(o.rodAt&&n.rod)n.rodAt=o.rodAt;if(o.noDiv)n.noDiv=o.noDiv;}return n;})}));
+  P.sheets.filter(x=>x.cab===cc.id&&!x.lock).forEach(x=>{x.scale=cabAutoScale(cc);cabFit(x,cc);});commit();renderPanel();render();});}
  if(!window.__cab3dMsg){window.__cab3dMsg=1;addEventListener('message',async ev=>{if(ev.origin!==location.origin||!ev.data||ev.data.hb!=='cab3d')return;const cc=P.cabs.find(x=>x.id===prevCab);const src=ev.data.src;if(!cc||typeof src!=='string'||!src.startsWith('data:image/'))return;
   try{await idbPut(cab3dKey(cc),src);const img=new Image();await new Promise(r=>{img.onload=img.onerror=r;img.src=src;});CAB3D[cc.id]={img,src};cc.img3d=1;commit();renderPanel();render();}catch(_){}});}
  let ov=document.getElementById('cabPrevOv');
  if(!ov){ov=document.createElement('div');ov.id='cabPrevOv';ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#f3f1ec;display:flex;flex-direction:column';
   ov.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:#1f3b33;color:#f1ede4;font-size:14px"><span id="cabPrevT" style="flex:1"></span><button id="cabPrevX" style="border:1px solid #ffffff66;background:none;color:#fff;border-radius:6px;padding:6px 14px;min-height:36px;font:inherit;cursor:pointer">關閉</button></div><iframe title="3D 預覽" style="flex:1;border:0;width:100%"></iframe>';
   document.body.appendChild(ov);ov.querySelector('#cabPrevX').onclick=()=>ov.remove();}
- ov.querySelector('#cabPrevT').textContent=`${c.tag} ${c.name}　3D 預覽`;
+ ov.querySelector('#cabPrevT').textContent=`${c.tag} ${c.name}　分格編輯（改完直接關閉，施工圖會自動更新）`;
  ov.querySelector('iframe').src='./cabinet-preview.html?from=sgt&t='+Date.now();
 }
 
