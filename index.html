@@ -9120,6 +9120,15 @@ ${sheetHTML}
 </body></html>`;
 }
 
+/* 一次列印多張收據：每一期各一張 A4（三聯），合在同一個列印視窗 */
+function HB_openReceiptPrintAll(vs){
+  if(!vs||!vs.length)return true;
+  const docs=vs.map(HB_buildReceiptHTML),first=docs[0];
+  const cut=h=>{const i=h.indexOf('</div>',h.indexOf('<div class="toolbar">'));const j=h.lastIndexOf('</body>');return h.slice(i+6,j);};
+  const head=first.slice(0,first.indexOf('</div>',first.indexOf('<div class="toolbar">'))+6);
+  const html=head.replace('列印 / 存 PDF（A4 直式・三等分）','列印 / 存 PDF（共 '+vs.length+' 張收據）')+docs.map(cut).join('\n')+'\n</body></html>';
+  return HB_openPrintableHTML(html);
+}
 function HB_openReceiptPrint(v){
   let html=HB_buildReceiptHTML(v);
   return HB_openPrintableHTML(html)
@@ -9524,6 +9533,7 @@ function HbReceiptsHub({onBack,notify,projects,embedProject=null}){
   let dfPick=row=>{let i=HB_dfLastPaid(row);if(i<0){notify("這筆設計費還沒有已收款的期別");return null}return HB_dfVals(row,[i],!noStamp.has(row.id))};
   let genWord=row=>{let v=HB_isDesignBatch(row)?dfPick(row):toVals(row);if(!v)return;HB_generateReceiptDocx(v).catch(err=>notify("產生失敗："+(err?.message||err)))};
   let genPdf=row=>{let v=HB_isDesignBatch(row)?dfPick(row):toVals(row);if(!v)return;let ok=HB_openReceiptPrint(v);if(!ok)notify("請允許瀏覽器彈出視窗以產生 PDF")};
+  let printAll=row=>{let ps=row.periods||[],idx=ps.map((p,i)=>p&&p.paid!==false?i:-1).filter(i=>i>=0);if(!idx.length){notify("這筆還沒有已收款的期別");return}let ok=HB_openReceiptPrintAll(idx.map(i=>HB_dfVals(row,[i],!noStamp.has(row.id))));if(!ok)notify("請允許瀏覽器彈出視窗以產生 PDF")};
   let printPeriod=(row,i)=>{let ok=HB_openReceiptPrint(HB_dfVals(row,[i],!noStamp.has(row.id)));if(!ok)notify("請允許瀏覽器彈出視窗以產生 PDF")};
   let saveDesign=async(v,newly)=>{
     let f=dfForm||{};
@@ -9679,6 +9689,8 @@ function HbReceiptsHub({onBack,notify,projects,embedProject=null}){
                   u.default.createElement(E,{name:"file-output",size:13}),u.default.createElement("span",null,"Word")),
                 u.default.createElement("button",{onClick:()=>genPdf(b),className:"hb-dosAct"},
                   u.default.createElement(E,{name:"printer",size:13}),u.default.createElement("span",null,"PDF")),
+                isD&&paidList.length>1&&u.default.createElement("button",{onClick:()=>printAll(b),className:"hb-dosAct",title:"每一期已收款各印一張收據"},
+                  u.default.createElement(E,{name:"printer",size:13}),u.default.createElement("span",null,"全部列印")),
                 u.default.createElement("button",{onClick:()=>isD?setDfForm({batch:b}):setEditing(b),className:"hb-dosAct"},
                   u.default.createElement(E,{name:"pencil",size:13}),u.default.createElement("span",null,"編輯")),
                 u.default.createElement("div",{className:"hb-dosMore"},
