@@ -924,7 +924,7 @@ function buildCab(sh,c){
  const X0=W+cabGap(c,k),sc=c.cols[Math.min(c.sec||0,c.cols.length-1)];
  const sSeg=cabSegs(sc,H,kick);
  const sFlo=cabFlo(sc);sSeg.forEach(([ya,yb])=>{b.rect(X0,ya,D,yb-ya,{...st,w:.5,fill:'w'});b.rect(X0,ya,D-.8,TH,{...st,w:.18,fill:DV?'w':'poche'});if(!((sFlo||(sc.cells[sc.cells.length-1]||{}).nob)&&Math.abs(yb+kick)<.01))b.rect(X0,yb-TH,D-.8,TH,{...st,w:.18,fill:DV?'w':'poche'});b.rect(X0+D-.8,ya,.8,yb-ya,{...st,w:.13,fill:'w'});});
- if(kick>0&&sc.cells.length&&sc.cells[sc.cells.length-1].t!=='gap'){b.rect(X0+5,-kick,TH,kick,{...st,w:.25,fill:'w'});b.l([X0+5,0],[X0+D,0],{...st,w:.25});}
+ if(kick>0&&sc.cells.length&&sc.cells[sc.cells.length-1].t!=='gap'){b.rect(X0+2,-kick,TH,kick,{...st,w:.25,fill:'w'});b.l([X0+2,0],[X0+D,0],{...st,w:.25});}
  if(!DV){const hasF=c.cols.some(col=>col.cells.some(cl=>cl.t==='door'||cl.t==='drawer'));if(hasF)sSeg.forEach(([ya,yb])=>b.rect(X0-TH,ya+.2,TH,yb-ya-.4,{...st,w:.25,fill:'w'}));}
  let yy=-H;if(DV)sc.cells.forEach((cl,ri)=>{const y0=yy,y1=yy+cl.h,hh=cl.h;
   if(cl.t==='gap'){yy=y1;return;}
