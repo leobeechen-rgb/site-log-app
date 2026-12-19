@@ -1844,12 +1844,13 @@
   (entmakex (list '(0 . "LINE") (cons 8 lay) (cons 10 p1) (cons 11 p2))))
 
 ;;; 圈字母，k = 同一個開關上的第幾個迴路（並排）
-(defun hbloop:label (pt L lay k / c)
+(defun hbloop:label (pt L lay k / c ce)
   (setq c (polar pt (/ pi 4) (* hbloop:*gap* 1.5)))
   (setq c (list (+ (car c) (* k hbloop:*th* 2.2)) (cadr c)))
-  (hbloop:mark (entmakex (list '(0 . "CIRCLE") (cons 8 lay) (cons 10 c)
-                               (cons 40 (* hbloop:*th* 0.9)))) L)
-  (hbloop:mark (hbloop:text c L lay hbloop:*th* nil) L))
+  (setq ce (hbloop:mark (entmakex (list '(0 . "CIRCLE") (cons 8 lay) (cons 10 c)
+                               (cons 40 (* hbloop:*th* 0.9)))) L))
+  (hbloop:mark (hbloop:text c L lay hbloop:*th* nil) L)
+  ce)
 
 ;;; 弧線（帶弧度的聚合線），兩端退開符號
 (defun hbloop:arc (p1 p2 lay L lt / a q1 q2)
@@ -1886,9 +1887,10 @@
   (reverse res))
 
 (defun hbloop:used (/ r x)
-  (foreach e (hbloop:ss->list (ssget "X" '((0 . "INSERT") (-3 ("HB_LOOP")))))
+  (foreach e (hbloop:ss->list (ssget "X" '((-3 ("HB_LOOP")))))
     (setq x (hbloop:getx e))
-    (if (and (= (car x) "LIGHT") (not (member (cadr x) r)))
+    (if (and (or (= (car x) "LIGHT") (and (= (car x) "MARK") (= (nth 2 x) "NLIGHT")))
+             (not (member (cadr x) r)))
       (setq r (cons (cadr x) r))))
   r)
 
@@ -1936,62 +1938,126 @@
   (reverse keep))
 
 ;;; ---------- 建立迴路 ----------
-(defun hb:loop-new (/ def L ssS ssL sws lts where note lay sw1 cur old k x moved)
+;;; 每個符號用 (ename 點 名稱 大小) 表示；包在底圖圖塊裡的符號 ename 是 nil
+(defun hbloop:effname (e / r)
+  (setq r (vl-catch-all-apply 'vla-get-EffectiveName (list (vlax-ename->vla-object e))))
+  (if (vl-catch-all-error-p r) (cdr (assoc 2 (entget e))) r))
+
+(defun hbloop:defsize (nm / blk mn mx a b x0 y0 x1 y1)
+  (setq blk (vl-catch-all-apply 'vla-Item (list (vla-get-Blocks (hbloop:doc)) nm)))
+  (if (not (vl-catch-all-error-p blk))
+    (progn
+      (vlax-for o blk
+        (if (not (vl-catch-all-error-p (vl-catch-all-apply 'vla-GetBoundingBox (list o 'mn 'mx))))
+          (setq a (vlax-safearray->list mn) b (vlax-safearray->list mx)
+                x0 (if x0 (min x0 (car a)) (car a)) y0 (if y0 (min y0 (cadr a)) (cadr a))
+                x1 (if x1 (max x1 (car b)) (car b)) y1 (if y1 (max y1 (cadr b)) (cadr b)))))
+      (if x0 (max (- x1 x0) (- y1 y0))))))
+
+(defun hbloop:item (e) (list e (hbloop:ipt e) (hbloop:effname e) (hbloop:bsize e)))
+
+;;; 逐一點選（可點到底圖圖塊裡面的符號）
+(defun hbloop:pick (msg / r m blk sc pt nm sz lst e)
+  (while (setq r (nentselp (strcat "\n" msg "（一個一個點，Enter 結束）：")))
+    (setq m (caddr r) blk (cadddr r))
+    (cond
+      ;; 底圖圖塊 → 燈具圖塊 → 線：燈具圖塊的插入點就是矩陣的平移量
+      ((and m blk (>= (length blk) 2))
+       (setq sc (distance '(0 0) (list (car (car m)) (car (cadr m))))
+             pt (list (nth 3 (car m)) (nth 3 (cadr m)))
+             nm (hbloop:effname (car blk))
+             sz (hbloop:defsize nm))
+       (if sz (setq sz (* sz sc)))
+       (setq lst (cons (list nil pt nm sz) lst)))
+      ;; 直接點到圖面上的符號圖塊
+      ((and blk (= (length blk) 1) (setq e (car blk))
+            (hbloop:bsize e) (< (hbloop:bsize e) (* 30.0 hbloop:*th*)))
+       (setq lst (cons (hbloop:item e) lst)))
+      ;; 其他（符號是直接畫在底圖裡的線條）：用點的位置
+      (T (setq pt (list (car (cadr r)) (cadr (cadr r))))
+         (setq lst (cons (list nil pt "（底圖內符號）" nil) lst))))
+    (prompt (strcat "  已選 " (itoa (length lst)) " 個")))
+  (reverse lst))
+
+(defun hbloop:setsize (it)
+  (cond ((car it) (hbloop:size (car it)))
+        ((cadddr it) (setq hbloop:*th* (* 0.5 (cadddr it)) hbloop:*gap* (* 0.6 (cadddr it))))))
+
+;;; 底圖裡的開關：數同一點已經有幾個迴路字母（並排用）
+(defun hbloop:nsw-count (pt / n x)
+  (setq n 0)
+  (foreach e (hbloop:ss->list (ssget "X" '((0 . "CIRCLE") (-3 ("HB_LOOP")))))
+    (setq x (hbloop:getx e))
+    (if (and (= (nth 2 x) "NSW")
+             (< (distance pt (list (atof (nth 3 x)) (atof (nth 4 x)))) 0.01))
+      (setq n (1+ n))))
+  n)
+
+(defun hbloop:get (what / ss lst)
+  (prompt (strcat "\n選取" what "（可框選；燈具包在底圖圖塊裡就直接按 Enter 改成一個一個點）："))
+  (setq ss (ssget '((0 . "INSERT"))))
+  (if ss (setq lst (mapcar 'hbloop:item (hbloop:symbols (hbloop:ss->list ss)))))
+  (if (null lst) (setq lst (hbloop:pick (strcat "點選" what))))
+  lst)
+
+(defun hb:loop-new (/ def L sws lts where note lay sw1 cur old k x moved c)
   (hbloop:regapp)
   (setq def (hbloop:next))
   (setq L (hbloop:ask-letter "迴路編號" def))
-  (prompt "\n選取開關（三路開關兩個都選，先選的是主開關）：")
-  (setq ssS (ssget '((0 . "INSERT"))))
-  (if ssS (prompt "\n選取這個迴路控制的燈具："))
-  (if ssS (setq ssL (ssget '((0 . "INSERT")))))
+  (setq sws (hbloop:get "開關（三路開關兩個都選，先選的是主開關）"))
+  (if sws (setq lts (hbloop:get "這個迴路控制的燈具")))
+  (if sws (setq lts (vl-remove-if '(lambda (it) (and (car it) (assoc (car it) sws))) lts)))
   (cond
-    ((not ssS) (hb:say "沒有選到開關，已取消。"))
-    ((not ssL) (hb:say "沒有選到燈具，已取消。"))
+    ((not sws) (hb:say "沒有選到開關，已取消。"))
+    ((not lts) (hb:say "沒有選到燈具，已取消。"))
     (T
-     (setq sws (hbloop:symbols (hbloop:ss->list ssS))
-           lts (vl-remove-if '(lambda (e) (member e sws)) (hbloop:symbols (hbloop:ss->list ssL))))
-     (if (or (null sws) (null lts))
-       (hb:say (if (null sws) "沒有選到開關（只選到底圖），已取消。" "沒有選到燈具（只選到底圖，或和開關選到同一組），已取消。"))
+     (setq where (getstring T "\n開關位置（例：玄關 S2，Enter 跳過）："))
+     (setq note  (getstring T "\n備註（例：3000K 調光，Enter 跳過）："))
+     (hb:begin nil)
+     (vla-StartUndoMark (hbloop:doc))
+     (setq hb:*undo-open* T)
+     (hbloop:setsize (car lts))
+     (if (member L (hbloop:used))
        (progn
-         (setq where (getstring T "\n開關位置（例：玄關 S2，Enter 跳過）："))
-         (setq note  (getstring T "\n備註（例：3000K 調光，Enter 跳過）："))
-         (hb:begin nil)
-         (vla-StartUndoMark (hbloop:doc))
-         (setq hb:*undo-open* T)
-         (hbloop:size (car lts))
-         (if (member L (hbloop:used))
-           (progn
-             (hb:say (strcat "迴路 " L " 已存在，先清掉舊標示再重畫。"))
-             (hbloop:delete L)))
-         (setq lay (hbloop:layer L))
-         ;; 開關：可同時屬於多個迴路（S2 控 a、b）
-         (foreach e sws
-           (setq old (hbloop:getx e))
+         (hb:say (strcat "迴路 " L " 已存在，先清掉舊標示再重畫。"))
+         (hbloop:delete L)))
+     (setq lay (hbloop:layer L))
+     ;; 開關
+     (foreach it sws
+       (if (car it)
+         (progn
+           (setq old (hbloop:getx (car it)))
            (setq old (if (= (car old) "SWITCH") (vl-remove L (cdr old))))
            (setq k (length old))
-           (hbloop:label (hbloop:ipt e) L lay k)
-           (hbloop:setx e (cons "SWITCH" (append old (list L)))))
-         ;; 燈具
-         (foreach e lts
-           (setq x (hbloop:getx e))
-           (if (and (= (car x) "LIGHT") (/= (cadr x) L))
-             (setq moved T))
-           (hbloop:label (hbloop:ipt e) L lay 0)
-           (hbloop:setx e (list "LIGHT" L where note)))
-         ;; 弧線：主開關 → 最近的燈 → 下一顆 ...
-         (setq sw1 (hbloop:ipt (car sws)) cur sw1)
-         (foreach p (hbloop:order sw1 (mapcar 'hbloop:ipt lts))
-           (hbloop:arc cur p lay L nil)
-           (setq cur p))
-         ;; 其他開關（三路）用虛線接回主開關
-         (foreach e (cdr sws) (hbloop:arc (hbloop:ipt e) sw1 lay L "DASHED"))
-         (vla-EndUndoMark (hbloop:doc))
-         (setq hb:*undo-open* nil)
-         (hb:end)
-         (hb:say (strcat "迴路 " L " 完成：開關 " (itoa (length sws))
-                         " 個、燈具 " (itoa (length lts)) " 顆。"))
-         (if moved
-           (hb:say "有燈具原本屬於別的迴路，舊字母還在，請用「刪除迴路」清掉那個迴路再重畫。"))))))
+           (hbloop:label (cadr it) L lay k)
+           (hbloop:setx (car it) (cons "SWITCH" (append old (list L)))))
+         (progn
+           (setq c (hbloop:label (cadr it) L lay (hbloop:nsw-count (cadr it))))
+           (hbloop:setx c (list "MARK" L "NSW" (rtos (car (cadr it)) 2 4) (rtos (cadr (cadr it)) 2 4))))))
+     ;; 燈具
+     (foreach it lts
+       (if (car it)
+         (progn
+           (setq x (hbloop:getx (car it)))
+           (if (and (= (car x) "LIGHT") (/= (cadr x) L)) (setq moved T))
+           (hbloop:label (cadr it) L lay 0)
+           (hbloop:setx (car it) (list "LIGHT" L where note)))
+         (progn
+           (setq c (hbloop:label (cadr it) L lay 0))
+           (hbloop:setx c (list "MARK" L "NLIGHT" where note (caddr it))))))
+     ;; 弧線：主開關 → 最近的燈 → 下一顆 ...
+     (setq sw1 (cadr (car sws)) cur sw1)
+     (foreach p (hbloop:order sw1 (mapcar 'cadr lts))
+       (hbloop:arc cur p lay L nil)
+       (setq cur p))
+     (foreach it (cdr sws) (hbloop:arc (cadr it) sw1 lay L "DASHED"))
+     (vla-EndUndoMark (hbloop:doc))
+     (setq hb:*undo-open* nil)
+     (hb:end)
+     (hb:say (strcat "迴路 " L " 完成：開關 " (itoa (length sws))
+                     " 個、燈具 " (itoa (length lts)) " 顆。"))
+     (if moved
+       (hb:say "有燈具原本屬於別的迴路，舊字母還在，請用「刪除迴路」清掉那個迴路再重畫。"))))
   (princ))
 
 ;;; ---------- 刪除迴路 ----------
@@ -2033,13 +2099,17 @@
 
 ;;; ---------- 迴路表 ----------
 (defun hb:loop-table (/ data x key p name pt h rh cw hd rows lay x0 y0 W i j xs first)
-  (foreach e (hbloop:ss->list (ssget "X" '((0 . "INSERT") (-3 ("HB_LOOP")))))
+  (foreach e (hbloop:ss->list (ssget "X" '((-3 ("HB_LOOP")))))
     (setq x (hbloop:getx e))
-    (if (= (car x) "LIGHT")
+    (if (or (and (= (car x) "LIGHT") (= (cdr (assoc 0 (entget e))) "INSERT"))
+            (and (= (car x) "MARK") (= (nth 2 x) "NLIGHT")))
       (progn
-        (if (not first) (setq first e))
-        (setq name (vla-get-EffectiveName (vlax-ename->vla-object e)))
-        (setq key (list (cadr x) (caddr x) name (cadddr x)))
+        (if (and (not first) (= (car x) "LIGHT")) (setq first e))
+        (if (= (car x) "LIGHT")
+          (setq name (hbloop:effname e)
+                key (list (cadr x) (caddr x) name (cadddr x)))
+          (setq name (nth 5 x)
+                key (list (cadr x) (nth 3 x) name (nth 4 x))))
         (if (setq p (assoc key data))
           (setq data (subst (cons key (1+ (cdr p))) p data))
           (setq data (cons (cons key 1) data))))))
@@ -2047,7 +2117,7 @@
     ((not data) (hb:say "圖面上還沒有任何迴路（先按「建立迴路」）。"))
     ((setq pt (getpoint "\n點選迴路表左上角："))
      (vla-StartUndoMark (hbloop:doc))
-     (hbloop:size first)
+     (if first (hbloop:size first))
      (setq data (vl-sort data
                   '(lambda (a b)
                      (< (strcat (car (car a)) "|" (caddr (car a)))
