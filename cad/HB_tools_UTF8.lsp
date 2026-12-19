@@ -1843,14 +1843,12 @@
 (defun hbloop:line (p1 p2 lay)
   (entmakex (list '(0 . "LINE") (cons 8 lay) (cons 10 p1) (cons 11 p2))))
 
-;;; 圈字母，k = 同一個開關上的第幾個迴路（並排）
-(defun hbloop:label (pt L lay k / c ce)
-  (setq c (polar pt (/ pi 4) (* hbloop:*gap* 1.5)))
-  (setq c (list (+ (car c) (* k hbloop:*th* 2.2)) (cadr c)))
-  (setq ce (hbloop:mark (entmakex (list '(0 . "CIRCLE") (cons 8 lay) (cons 10 c)
-                               (cons 40 (* hbloop:*th* 0.9)))) L))
-  (hbloop:mark (hbloop:text c L lay hbloop:*th* nil) L)
-  ce)
+;;; 迴路字母，k = 同一個開關上的第幾個迴路（並排）
+(defun hbloop:label (pt L lay k / c)
+  ;; 只放字母，不加圈
+  (setq c (polar pt (/ pi 4) (* hbloop:*gap* 1.3)))
+  (setq c (list (+ (car c) (* k hbloop:*th* 1.4)) (cadr c)))
+  (hbloop:mark (hbloop:text c L lay hbloop:*th* nil) L))
 
 ;;; 弧線（帶弧度的聚合線），兩端退開符號
 (defun hbloop:arc (p1 p2 lay L lt / a q1 q2)
@@ -1986,7 +1984,7 @@
 ;;; 底圖裡的開關：數同一點已經有幾個迴路字母（並排用）
 (defun hbloop:nsw-count (pt / n x)
   (setq n 0)
-  (foreach e (hbloop:ss->list (ssget "X" '((0 . "CIRCLE") (-3 ("HB_LOOP")))))
+  (foreach e (hbloop:ss->list (ssget "X" '((0 . "TEXT,CIRCLE") (-3 ("HB_LOOP")))))
     (setq x (hbloop:getx e))
     (if (and (= (nth 2 x) "NSW")
              (< (distance pt (list (atof (nth 3 x)) (atof (nth 4 x)))) 0.01))
