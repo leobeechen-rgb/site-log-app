@@ -2464,7 +2464,7 @@ function cabPanelHTML(c,tab){
  const linkBox=lk?`<div style="border:1px solid ${c.lost?'var(--warn)':'var(--rule)'};background:${c.lost?'var(--warn-soft)':'var(--chrome2)'};border-radius:5px;padding:10px 12px;margin:0 0 12px"><p style="margin:0 0 4px;font-weight:600">${c.lost?'平面圖找不到這座櫃體':'已連動平面圖 CAD'}</p><p class="fine" style="margin:0 0 8px">${c.lost?'重新匯入的 CAD 裡找不到原本的外框，寬深先保留。可到平面圖用「櫃體」工具重新點選。':'寬、深依 CAD 外框自動帶入；改 CAD 後重新匯入，施工圖會一起更新。'}${c.linkNote?'<br>'+esc(c.linkNote):''}</p><div class="acts"><button class="btn sm" data-act="cabResync">重新比對平面圖</button><button class="btn sm" data-act="cabUnlink">解除連動</button></div></div>`:'';
  if(tab==='size')return `<section class="sec">${linkBox}${DR('cab.W',c.W,'寬','W',lk)}${DR('cab.H',c.H,'高','H')}${DR('cab.D',c.D,'深','D',lk)}${DR('cab.kick',c.kick,'踢','K')}<p class="fine" style="margin:2px 0 0">改寬度會依比例分配到各欄。內部可用高度 ${inner} cm。</p></section>
   <section class="sec">${cabPreview(c)}<div class="r2">${I('cab.tag',c.tag,{label:'編號'})}${I('cab.name',c.name,{label:'名稱'})}</div></section>
-  <section class="sec"><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cabAuto">自動比例並置中</button>${c.solo?'':'<button class="btn" data-act="cabPlan">在平面圖上找到它</button>'}<button class="btn" data-act="cabPreview">3D 門片預覽</button></div><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cab3dUp">${c.img3d?'更換 3D 參考圖':'上傳 3D 參考圖'}</button>${c.img3d?'<button class="btn" data-act="cab3dDel">移除 3D 圖</button>':''}</div><p class="fine" style="margin:0 0 8px">3D 參考圖會放在出圖的材料說明下方，給師傅看樣式。</p><button class="btn dng full" data-act="cabDel">刪除櫃體</button></section>`;
+  <section class="sec"><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cabAuto">自動比例並置中</button>${c.solo?'':'<button class="btn" data-act="cabPlan">在平面圖上找到它</button>'}<button class="btn" data-act="cabPreview">3D 預覽</button></div><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cab3dUp">${c.img3d?'更換 3D 參考圖':'上傳 3D 參考圖'}</button>${c.img3d?'<button class="btn" data-act="cab3dDel">移除 3D 圖</button>':''}</div><p class="fine" style="margin:0 0 8px">3D 參考圖會放在出圖的材料說明下方，給師傅看樣式。</p><button class="btn dng full" data-act="cabDel">刪除櫃體</button></section>`;
  if(tab==='mat')return `<section class="sec"><h3>材料說明<small>SPEC</small></h3>${CAB_SPEC.map(([k,l])=>I('spec.'+k,(c.spec||{})[k]||'',{label:l})).join('')}<p class="fine" style="margin:0">會標註在施工圖上。</p></section>`;
  let h=`<section class="sec"><h3>分欄與分格<small>由上往下</small></h3><ul class="cols">`;
  c.cols.forEach((col,ci)=>{const sum=col.cells.reduce((s,x)=>s+x.h,0);const diff=inner-sum;
@@ -2626,6 +2626,7 @@ pb.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='calibLen')a
 $('#pname').addEventListener('input',e=>{P.info.name=e.target.value;});$('#pname').addEventListener('change',e=>{P.info.name=e.target.value.trim()||'未命名案件';dirty=true;commit();render();renderPanel();});
 
 /* ---------- 3D 門片預覽（開 cabinet-preview.html，帶入目前櫃體的分格） ---------- */
+let prevCab=null;
 function openCabPreview(c){
  const seg=cl=>{const sv=cellShelves(cl).length,rod=cellRodYs(cl).length>0,inn=rod?'hang':sv?'s'+Math.min(8,sv):'none';
   if(cl.t==='door')return{type:cl.hinge==='LR'?'door2':'door1',h:cl.h,in:inn,hg:cl.hinge==='R'?'r':'l'};
@@ -2636,12 +2637,16 @@ function openCabPreview(c){
  const data={W:c.W,H:c.H,D:c.D,k:c.kick||0,cols:c.cols.map(col=>({w:col.w,segs:col.cells.map(seg)}))};
  data.cols.forEach(col=>{if(col.segs.length)col.segs[col.segs.length-1].h='';});
  if(data.cols.length)data.cols[data.cols.length-1].w='';
- try{localStorage.setItem('hb-cabinet-import',JSON.stringify(data));}catch(e){toast('無法開啟預覽');return;}
+ const e3=c.img3d&&CAB3D[c.id];if(e3&&e3.src)data.ref=e3.src;
+ try{localStorage.setItem('hb-cabinet-import',JSON.stringify(data));}catch(e){delete data.ref;try{localStorage.setItem('hb-cabinet-import',JSON.stringify(data));}catch(e2){toast('無法開啟預覽');return;}}
+ prevCab=c.id;
+ if(!window.__cab3dMsg){window.__cab3dMsg=1;addEventListener('message',async ev=>{if(ev.origin!==location.origin||!ev.data||ev.data.hb!=='cab3d')return;const cc=P.cabs.find(x=>x.id===prevCab);const src=ev.data.src;if(!cc||typeof src!=='string'||!src.startsWith('data:image/'))return;
+  try{await idbPut(cab3dKey(cc),src);const img=new Image();await new Promise(r=>{img.onload=img.onerror=r;img.src=src;});CAB3D[cc.id]={img,src};cc.img3d=1;commit();renderPanel();render();}catch(_){}});}
  let ov=document.getElementById('cabPrevOv');
  if(!ov){ov=document.createElement('div');ov.id='cabPrevOv';ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#f3f1ec;display:flex;flex-direction:column';
-  ov.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:#1f3b33;color:#f1ede4;font-size:14px"><span id="cabPrevT" style="flex:1"></span><button id="cabPrevX" style="border:1px solid #ffffff66;background:none;color:#fff;border-radius:6px;padding:6px 14px;min-height:36px;font:inherit;cursor:pointer">關閉</button></div><iframe title="3D 門片預覽" style="flex:1;border:0;width:100%"></iframe>';
+  ov.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:#1f3b33;color:#f1ede4;font-size:14px"><span id="cabPrevT" style="flex:1"></span><button id="cabPrevX" style="border:1px solid #ffffff66;background:none;color:#fff;border-radius:6px;padding:6px 14px;min-height:36px;font:inherit;cursor:pointer">關閉</button></div><iframe title="3D 預覽" style="flex:1;border:0;width:100%"></iframe>';
   document.body.appendChild(ov);ov.querySelector('#cabPrevX').onclick=()=>ov.remove();}
- ov.querySelector('#cabPrevT').textContent=`${c.tag} ${c.name}　3D 門片預覽`;
+ ov.querySelector('#cabPrevT').textContent=`${c.tag} ${c.name}　3D 預覽`;
  ov.querySelector('iframe').src='./cabinet-preview.html?from=sgt&t='+Date.now();
 }
 

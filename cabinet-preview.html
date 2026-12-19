@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>門片樣式預覽</title>
+<title>櫃體預覽</title>
 <meta name="claude:search" content="網頁版櫃體立面分格工具：輸入櫃子寬高深，切分每一格的寬度和上下分段（單門、對開、抽屜、開放），即時看到 3D 櫃體與標尺寸的立面圖。可上傳門片造型圖貼到門片上，每片各貼或整面連貼，用展示模式給客人看效果。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
@@ -26,7 +26,7 @@ header div{max-width:1240px;margin:auto;padding:22px 20px 20px;display:flex;flex
 header h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.05;font-weight:700}
 header p{margin:0;color:#b9c7c0;font-size:15px}
 </style>
-<header id="hdr"><div><h1>門片樣式預覽</h1><p id="sub">赫柏空間設計　立面分格＋門片樣式預覽</p></div></header>
+<header id="hdr"><div><h1>櫃體預覽</h1><p id="sub">赫柏空間設計　立面分格＋3D 參考圖</p></div></header>
 
 <style>
 main{max-width:1600px;margin:auto;padding:18px 16px 48px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "ctl"}
@@ -44,6 +44,12 @@ main{max-width:1600px;margin:auto;padding:18px 16px 48px;display:grid;gap:18px;g
 #close{display:none;position:absolute;top:12px;right:12px;z-index:2;background:var(--card)}
 .view.present #close{display:block}
 #three,#elev{position:absolute;inset:0;width:100%;height:100%}
+.view.hasref #three,.view.hasref #elev{width:60%}
+#ref{display:none;position:absolute;top:0;right:0;bottom:0;width:40%;padding:14px 14px 34px 0;flex-direction:column;gap:6px}
+.view.hasref #ref{display:flex}
+#ref b{font-size:14px;font-weight:500}
+#ref img{flex:1;min-height:0;width:100%;object-fit:contain;object-position:top;border-radius:10px;background:var(--card)}
+@media(max-width:700px){.view.hasref #three,.view.hasref #elev{width:100%;height:55%}#ref{top:55%;width:100%;padding:6px 10px 34px}}
 #elev{display:none;padding:10px}
 #elev rect{fill:var(--wood);stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
 #elev .in{fill:var(--bg2)}#elev .kick{fill:var(--bg2);stroke-dasharray:4 3}
@@ -68,7 +74,7 @@ main{max-width:1600px;margin:auto;padding:18px 16px 48px;display:grid;gap:18px;g
       <button class="gb" id="present">展示模式</button>
     </div>
   </div>
-  <div class="view" id="view"><div id="three"></div><svg id="elev" xmlns="http://www.w3.org/2000/svg"></svg><button class="gb" id="close">關閉展示</button><div class="msg" id="hint">拖曳旋轉　滾輪／雙指縮放　點門片可單獨貼圖</div></div>
+  <div class="view" id="view"><div id="three"></div><svg id="elev" xmlns="http://www.w3.org/2000/svg"></svg><div id="ref"><b>3D 參考圖</b><img id="refImg" alt="3D 參考圖"></div><button class="gb" id="close">關閉展示</button><div class="msg" id="hint">拖曳旋轉　滾輪／雙指縮放</div></div>
   <p class="sum" id="sum"></p>
 </section>
 
@@ -125,12 +131,10 @@ input[type=number],select{width:100%;min-height:44px;padding:8px 10px;border:1px
     <div class="stepper"><button id="colMinus" aria-label="減少一格">−</button><output id="ncol">2</output><button id="colPlus" aria-label="增加一格">+</button><span style="color:var(--mute);font-size:14px">格（左到右，每格由上到下分段）</span></div>
     <div id="cols"></div>
   </div>
-  <div class="box"><h2>門片樣式圖</h2>
-    <label class="up">上傳門片造型圖<input type="file" id="file" accept="image/*" multiple></label>
+  <div class="box"><h2>3D 參考圖</h2>
+    <label class="up">上傳 3D 參考圖<input type="file" id="file" accept="image/*" multiple></label>
     <div class="thumbs" id="thumbs"></div>
-    <div class="seg" id="modeSeg"><button data-m="each" class="on">每片各貼一張</button><button data-m="span">整面連續貼</button></div>
-    <div class="row"><button class="gb" id="applyAll">選中的圖套用全部門片</button><button class="gb" id="clearAll">全部清除</button></div>
-    <p class="tip" id="imgTip">選一張圖後，點 3D 或立面中的門片就能單獨貼上；再點一次取消。</p>
+    <p class="tip" id="imgTip">選中的圖會放在櫃體圖旁邊對照；再點一次就收起來。</p>
   </div>
   <div class="box"><h2>櫃身顏色</h2><div class="sw2" id="woods"></div></div>
 </aside>
@@ -157,7 +161,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const DEF=()=>({...clone(PRESETS['衣櫃']),wood:'oak',view:'3d',dims:true,hide:false,mode:'each',cur:null,imgs:[],asg:{}});
 const cm=v=>(Math.round(v)/10).toFixed(1).replace(/\.0$/,'');
 const num=v=>{const x=parseFloat(v);return x>0?x*10:null;};
-let S,M;
+let S,M,FROM=0;
 const IM={},TX={};
 
 /* ---------- 模型（mm） ---------- */
@@ -167,7 +171,7 @@ function split(total,vals){
   const diff=total-out.reduce((a,b)=>a+b,0);out[out.length-1]+=diff;
   return {out,bad:out.some(v=>v<100)};
 }
-function model(){
+function model(){S.asg={};
   const W=S.W*10,H=S.H*10,D=S.D*10,t=+S.t,k=S.k*10,g=3,bt=8,dd=D-bt;
   const B=[],fronts=[],segs=[],warn=[],RD=[],SH=[];
   const box=(x,y,z,w,h,d,m)=>B.push({x,y,z,w,h,d,m});
@@ -332,16 +336,17 @@ function renderImgs(){
     box.appendChild(b);
   });
 }
+function showRef(){const src=S.cur&&srcOf(S.cur),v=$('view');v.classList.toggle('hasref',!!src);if(src)$('refImg').src=src;else $('refImg').removeAttribute('src');}
 function syncUI(){
   for(const id of ['W','H','D','k'])$(id).value=S[id];
   $('t').value=S.t;$('dims').checked=S.dims;$('hide').checked=!!S.hide;
-  renderCols();renderImgs();
+  renderCols();renderImgs();showRef();
   document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
-  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
+  
   document.querySelectorAll('#woods button').forEach(b=>b.classList.toggle('on',b.dataset.w===S.wood));
   document.documentElement.style.setProperty('--wood',WOODS[S.wood][1]);
   const e=S.view!=='3d';$('elev').style.display=e?'block':'none';$('three').style.visibility=e?'hidden':'visible';
-  $('hint').textContent=e?'點門片可單獨貼圖':'拖曳旋轉　滾輪／雙指縮放　點門片可單獨貼圖';
+  $('hint').textContent=e?'':'拖曳旋轉　滾輪／雙指縮放';
 }
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(S));$('imgTip').classList.remove('warn');}
@@ -353,7 +358,7 @@ function update(doFit){
   $('sum').innerHTML=`<b>${S.W} × ${S.H} × ${S.D} cm</b>　${S.cols.length} 格（${lay}）　門片 ${M.fronts.length} 片`+(M.warn.length?`　<span class="warn">${M.warn.join('；')}</span>`:'');
   save();
 }
-function toggle(key){
+function toggle(key){return;
   if(!S.cur){flash('請先上傳並選一張門片圖');return;}
   if(S.asg[key]===S.cur)delete S.asg[key];else S.asg[key]=S.cur;
   update();
@@ -376,7 +381,7 @@ $('cols').addEventListener('change',e=>{const el=e.target,q=S.cols[+el.dataset.i
 $('cols').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const c=S.cols[+b.dataset.i];if(b.dataset.act==='add')c.segs.push(sg('door1'));else if(c.segs.length>1)c.segs.splice(+b.dataset.j,1);renderCols();update();});
 $('viewSeg').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(!v)return;S.view=v;syncUI();elev();draw();save();});
 $('hide').addEventListener('change',e=>{S.hide=e.target.checked;update();});
-$('modeSeg').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.m;if(!m)return;S.mode=m;syncUI();update();});
+
 $('woods').addEventListener('click',e=>{const w=e.target.closest('button')?.dataset.w;if(!w)return;S.wood=w;syncUI();update();});
 $('dims').addEventListener('change',e=>{S.dims=e.target.checked;elev();save();});
 $('resetView').addEventListener('click',()=>{fit();draw();});
@@ -387,18 +392,16 @@ addEventListener('keydown',e=>{if(e.key==='Escape')$('view').classList.remove('p
 $('file').addEventListener('change',async e=>{
   const files=[...e.target.files];e.target.value='';
   for(const f of files){
-    try{const src=await shrink(f),id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await loadImg(id,src);S.imgs.push({id,src});S.cur=id;}catch(err){flash('有一張圖讀不到');}
+    try{const src=await shrink(f);if(FROM&&parent!==window)try{parent.postMessage({hb:'cab3d',src},location.origin);}catch(_){}const id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await loadImg(id,src);S.imgs.push({id,src});S.cur=id;}catch(err){flash('有一張圖讀不到');}
   }
-  if(files.length&&S.cur&&!Object.keys(S.asg).length)M.fronts.forEach(f=>S.asg[f.key]=S.cur);
-  renderImgs();update();
+  renderImgs();showRef();update();
 });
 $('thumbs').addEventListener('click',e=>{
   const d=e.target.dataset.del;
-  if(d){S.imgs=S.imgs.filter(m=>m.id!==d);for(const k2 in S.asg)if(S.asg[k2]===d)delete S.asg[k2];if(TX[d]){TX[d].dispose();delete TX[d];}delete IM[d];if(S.cur===d)S.cur=S.imgs[0]?.id||null;renderImgs();update();return;}
-  const b=e.target.closest('.th');if(b){S.cur=b.dataset.id;renderImgs();save();}
+  if(d){S.imgs=S.imgs.filter(m=>m.id!==d);for(const k2 in S.asg)if(S.asg[k2]===d)delete S.asg[k2];if(TX[d]){TX[d].dispose();delete TX[d];}delete IM[d];if(S.cur===d)S.cur=null;renderImgs();showRef();update();return;}
+  const b=e.target.closest('.th');if(b){S.cur=S.cur===b.dataset.id?null:b.dataset.id;renderImgs();showRef();save();}
 });
-$('applyAll').addEventListener('click',()=>{if(!S.cur){flash('請先上傳並選一張門片圖');return;}M.fronts.forEach(f=>S.asg[f.key]=S.cur);update();});
-$('clearAll').addEventListener('click',()=>{S.asg={};update();});
+
 
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.cols))return {...DEF(),...s};}catch(e){}return null;}
 async function start(d){
@@ -408,7 +411,8 @@ async function start(d){
   if(imp&&Array.isArray(imp.cols)&&imp.cols.length){
     const cl=(v,[a,b])=>Math.min(b,Math.max(a,+v||a));
     S.W=cl(imp.W,LIM.W);S.H=cl(imp.H,LIM.H);S.D=cl(imp.D,LIM.D);S.k=Math.min(15,Math.max(0,+imp.k||0));
-    S.cols=imp.cols;S.asg={};S.view='3d';
+    S.cols=imp.cols;S.asg={};S.view='3d';FROM=1;
+    if(typeof imp.ref==='string'&&imp.ref.startsWith('data:image/')){let m=S.imgs.find(x=>x.src===imp.ref);if(!m){m={id:'sgt'+Date.now().toString(36),src:imp.ref};S.imgs.unshift(m);}S.cur=m.id;}
     $('hdr').style.display='none';
   }
   S.imgs=(S.imgs||[]).filter(m=>typeof m.src==='string'&&m.src.startsWith('data:image/'));
