@@ -419,7 +419,7 @@ function saveNow(){
 function saveBG(){if(!P)return;if(BG){if(!lsSet(LS.bg(P.id),BG))toast('底圖檔案較大，這台裝置存不下，下次開啟需要重新上傳');}else lsDel(LS.bg(P.id));}
 function loadProject(id){const s=lsGet(LS.p(id));if(!s)return false;try{const o=JSON.parse(s);if(!o||!o.walls)return false;P=migrate(o);BG=P.bg?lsGet(LS.bg(P.id)):null;if(P.bg&&!BG)P.bg=null;if(P._wp){delete P._wp;saveNow();}return true;}catch(e){return false;}}
 function migrate(o){['walls','opens','rooms','syms','lines','dims','texts','cabs','czones','woods'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[];});
- o.cabs.forEach(c=>{if(c&&c.spec&&(c.spec.kick==='內縮 5cm，同門片色'||c.spec.kick==='內縮 2cm，同櫃身色'))c.spec.kick='與櫃身齊平，同櫃身色';});
+ o.cabs.forEach(c=>{if(c&&c.spec&&c.pull&&cabPullIsAuto(c.spec.handle))c.spec.handle=cabPullText(c.pull,c.ppos||cabPullDef(c.pull));if(c&&c.spec&&(c.spec.kick==='內縮 5cm，同門片色'||c.spec.kick==='內縮 2cm，同櫃身色'))c.spec.kick='與櫃身齊平，同櫃身色';});
  /* 木作施工圖已停用（2026-12-19）：清除木作資料與圖面 */
  if(o.woods.length||(Array.isArray(o.sheets)&&o.sheets.some(s=>s&&s.kind==='wood'))){o.woods=[];if(Array.isArray(o.sheets))o.sheets=o.sheets.filter(s=>!s||s.kind!=='wood');o._wp=1;}o.prefs=Object.assign({loss:10,symK:1.5,dimH:3.2},o.prefs||{});if(!o.prefs.noFrameV){(o.sheets||[]).forEach(s=>{s.frame=false;});o.prefs.noFrameV=1;}o.syms.forEach(s=>{if(!SYM[s.type]&&SYM_ALIAS[s.type])s.type=SYM_ALIAS[s.type];});o.syms=o.syms.filter(s=>SYM[s.type]);return o;}
 function setSaveState(t){const el=$('#savest');if(el)el.textContent=t;}
@@ -537,8 +537,12 @@ function cabSegs(col,H,kick){const r=[];let y=-H,st=null;col.cells.forEach(cl=>{
 const SCALES=[10,15,20,25,30,40,50,60,100,150,200];
 const CAB_KIND={wood:{n:'木工櫃',spec:{body:'18mm 木心板，內部貼美耐板',back:'8mm 夾板',door:'18mm 木心板，雙面貼美耐板',edge:'同色 ABS 封邊'}},sys:{n:'系統櫃',spec:{body:'18mm 塑合板（系統板），E1 低甲醛',back:'8mm 塑合板',door:'18mm 塑合板（系統板）',edge:'2mm ABS 機器封邊'}}};
 function cabSetKind(c,kind){const old=CAB_KIND[c.kind||'wood'],nw=CAB_KIND[kind];if(!nw)return;c.spec=c.spec||{};for(const k in nw.spec){const cv=c.spec[k];if(!cv||cv===old.spec[k]||cv===(CAB_SPEC.find(x=>x[0]===k)||[])[2])c.spec[k]=nw.spec[k];}c.kind=kind;}
-const CAB_PULL={diag:['下斜把','下斜把（門片下緣斜切）'],J:['J把手','J 型鋁把手（上緣）'],Z:['Z把手','Z 型鋁把手（開門側）'],push:['拍拍手','拍拍手（按壓反彈器）']};
-function cabSetPull(c,v){if(!CAB_PULL[v])return;c.spec=c.spec||{};const cur=c.spec.handle;if(!cur||cur==='斜切隱把'||Object.values(CAB_PULL).some(x=>x[1]===cur))c.spec.handle=CAB_PULL[v][1];c.pull=v;}
+const CAB_PULL={diag:['下斜把','斜切把手'],J:['J把手','J 型鋁把手'],Z:['Z把手','Z 型鋁把手'],push:['拍拍手','拍拍手（按壓反彈器）']};
+const CAB_PPOS={bottom:'下緣',top:'上緣',side:'開門側（對開門中縫）'};
+const cabPullDef=v=>v==='Z'?'side':v==='J'?'top':'bottom';
+const cabPullText=(v,pos)=>v==='push'?CAB_PULL.push[1]:CAB_PULL[v][1]+'（門片'+(pos==='side'?'開門側':CAB_PPOS[pos])+'）';
+function cabPullIsAuto(cur){if(!cur||cur==='斜切隱把'||cur==='下斜把（門片下緣斜切）'||cur==='J 型鋁把手（上緣）'||cur==='Z 型鋁把手（開門側）')return true;for(const v in CAB_PULL)for(const p in CAB_PPOS)if(cabPullText(v,p)===cur)return true;return false;}
+function cabSetPull(c,v,pos){if(v&&!CAB_PULL[v])return;if(v){if(v!==c.pull)c.ppos=cabPullDef(v);c.pull=v;}if(pos&&CAB_PPOS[pos])c.ppos=pos;c.spec=c.spec||{};if(cabPullIsAuto(c.spec.handle))c.spec.handle=cabPullText(c.pull||'diag',c.ppos||cabPullDef(c.pull||'diag'));}
 const CAB_SPEC=[['body','桶身','18mm 木心板，內部貼美耐板'],['back','背板','8mm 夾板'],['door','門片','18mm 木心板，雙面貼美耐板'],['finish','表面／色號','—'],['edge','封邊','同色 ABS 封邊'],['handle','把手','斜切隱把'],['hinge','鉸鏈','緩衝鉸鏈'],['slide','滑軌','三節緩衝滑軌'],['kick','踢腳','與櫃身齊平，同櫃身色'],['top','檯面','—'],['note','備註','尺寸以現場丈量為準']];
 
 /* ================= build: every drawing becomes a list of primitives =================
@@ -892,11 +896,11 @@ function buildCab(sh,c){
   if(ri>0){if(DV){if(!col.cells[ri-1].nob){b.l([xl,y0-TH/2],[xr,y0-TH/2],{...st,w:.18});b.l([xl,y0+TH/2],[xr,y0+TH/2],{...st,w:.18});}}else b.l([x0,y0],[x1,y0],{...st,w:.3});}
   if(cl.t==='gap'){if(hh*10/S>5.5)b.t([(x0+x1)/2,(y0+y1)/2],cl.label||'牆面',2,{L:'CAB',col:'g',anc:'middle',bl:'mid'});y=y1;return;}
   const cx=(x0+x1)/2,cy=(y0+y1)/2;const pan=()=>b.rect(x0+g,y0+g,w-2*g,hh-2*g,{...st,w:.25});
-  const PU=c.pull||'diag',pull=(xa,xb,ya,yb,side)=>{const hs={...st,w:.35};const lw=xb-xa,lh=yb-ya;
-   if(PU==='J'){b.rect(xa+g,ya+g,lw-2*g,Math.min(2.5,lh*.25),{...st,w:.25,fill:'w'});}
-   else if(PU==='Z'){if(side){const zx=side==='R'?xb-g-2.5:xa+g;b.rect(zx,ya+g,2.5,lh-2*g,{...st,w:.25,fill:'w'});}else b.rect(xa+g,ya+g,lw-2*g,Math.min(2.5,lh*.25),{...st,w:.25,fill:'w'});}
-   else if(PU==='push'){const px=side==='R'?xb-4:side==='L'?xa+4:(xa+xb)/2;b.c([px,ya+Math.min(4,lh*.2)],.8,{...st,w:.2,fill:'w'});}
-   else{b.l([xa+g,yb-Math.min(2,lh*.15)],[xb-g,yb-Math.min(2,lh*.15)],{...st,w:.2,dash:'dash'});}};
+  const PU=c.pull||'diag',PP=c.ppos||cabPullDef(PU),pull=(xa,xb,ya,yb,side)=>{const lw=xb-xa,lh=yb-ya;
+   if(PU==='push'){const px=side==='R'?xb-4:side==='L'?xa+4:(xa+xb)/2;b.c([px,ya+Math.min(4,lh*.2)],.8,{...st,w:.2,fill:'w'});return;}
+   const pos=PP==='side'&&!side?'top':PP,t=Math.min(2.5,(pos==='side'?lw:lh)*.25),strip=PU!=='diag';
+   if(pos==='side'){const sx=side==='R'?xb-g-t:xa+g;if(strip)b.rect(sx,ya+g,t,lh-2*g,{...st,w:.25,fill:'w'});else{const lx=side==='R'?xb-Math.min(2,lw*.15):xa+Math.min(2,lw*.15);b.l([lx,ya+g],[lx,yb-g],{...st,w:.2,dash:'dash'});}}
+   else{const yy=pos==='top'?ya+g:yb-g-t;if(strip)b.rect(xa+g,yy,lw-2*g,t,{...st,w:.25,fill:'w'});else{const ly=pos==='top'?ya+Math.min(2,lh*.15):yb-Math.min(2,lh*.15);b.l([xa+g,ly],[xb-g,ly],{...st,w:.2,dash:'dash'});}}};
   const hl=(ax,ay,bx,by,cx2,cy2)=>{b.l([ax,ay],[cx2,cy2],{...st,w:.13,dash:'dash'});b.l([bx,by],[cx2,cy2],{...st,w:.13,dash:'dash'});};
   if(DV){
    switch(cl.t){
@@ -2493,7 +2497,7 @@ function cabPanelHTML(c,tab){
  const inner=cabInner(c);const ic=(p)=>`<svg viewBox="0 0 24 24">${p}</svg>`;
  const lk=c.src==='cad';const DR=(f,v,b,i,ro)=>`<label class="dimrow"><b>${b}</b><i>${i}</i><input type="number" data-f="${f}" value="${esc(v)}" min="0" inputmode="decimal" aria-label="${b} ${i}"${ro?' readonly title="跟著平面圖" style="background:var(--chrome2);color:var(--ink2)"':''}><span>cm</span></label>`;
  const linkBox=lk?`<div style="border:1px solid ${c.lost?'var(--warn)':'var(--rule)'};background:${c.lost?'var(--warn-soft)':'var(--chrome2)'};border-radius:5px;padding:10px 12px;margin:0 0 12px"><p style="margin:0 0 4px;font-weight:600">${c.lost?'平面圖找不到這座櫃體':'已連動平面圖 CAD'}</p><p class="fine" style="margin:0 0 8px">${c.lost?'重新匯入的 CAD 裡找不到原本的外框，寬深先保留。可到平面圖用「櫃體」工具重新點選。':'寬、深依 CAD 外框自動帶入；改 CAD 後重新匯入，施工圖會一起更新。'}${c.linkNote?'<br>'+esc(c.linkNote):''}</p><div class="acts"><button class="btn sm" data-act="cabResync">重新比對平面圖</button><button class="btn sm" data-act="cabUnlink">解除連動</button></div></div>`:'';
- if(tab==='size')return `<section class="sec"><button class="btn pri full" data-act="cabPreview" style="margin-bottom:12px">分格編輯（3D）</button>${linkBox}${DR('cab.W',c.W,'寬','W',lk)}${DR('cab.H',c.H,'高','H')}${DR('cab.D',c.D,'深','D',lk)}${DR('cab.kick',c.kick,'踢','K')}${DR('cab.top',c.top||0,'檯','T')}<label class="dimrow"><b>工</b><i>法</i><select data-f="cab.kind" aria-label="工法" style="grid-column:3/5"><option value="wood"${(c.kind||'wood')==='wood'?' selected':''}>木工櫃</option><option value="sys"${c.kind==='sys'?' selected':''}>系統櫃</option></select></label><label class="dimrow"><b>把</b><i>手</i><select data-f="cab.pull" aria-label="把手" style="grid-column:3/5">${Object.entries(CAB_PULL).map(([k2,v])=>`<option value="${k2}"${(c.pull||'diag')===k2?' selected':''}>${v[0]}</option>`).join('')}</select></label><p class="fine" style="margin:2px 0 0">高 H 是櫃身高（不含檯面）${c.top?`，總高 ${Math.round((c.H+c.top)*10)/10} cm`:''}。檯面填 0 就不畫。內部可用高度 ${inner} cm。</p></section>
+ if(tab==='size')return `<section class="sec"><button class="btn pri full" data-act="cabPreview" style="margin-bottom:12px">分格編輯（3D）</button>${linkBox}${DR('cab.W',c.W,'寬','W',lk)}${DR('cab.H',c.H,'高','H')}${DR('cab.D',c.D,'深','D',lk)}${DR('cab.kick',c.kick,'踢','K')}${DR('cab.top',c.top||0,'檯','T')}<label class="dimrow"><b>工</b><i>法</i><select data-f="cab.kind" aria-label="工法" style="grid-column:3/5"><option value="wood"${(c.kind||'wood')==='wood'?' selected':''}>木工櫃</option><option value="sys"${c.kind==='sys'?' selected':''}>系統櫃</option></select></label><label class="dimrow"><b>把</b><i>手</i><select data-f="cab.pull" aria-label="把手" style="grid-column:3/5">${Object.entries(CAB_PULL).map(([k2,v])=>`<option value="${k2}"${(c.pull||'diag')===k2?' selected':''}>${v[0]}</option>`).join('')}</select></label>${(c.pull||'diag')==='push'?'':`<label class="dimrow"><b>位</b><i>置</i><select data-f="cab.ppos" aria-label="把手位置" style="grid-column:3/5">${Object.entries(CAB_PPOS).map(([k2,v])=>`<option value="${k2}"${(c.ppos||cabPullDef(c.pull||'diag'))===k2?' selected':''}>${v}</option>`).join('')}</select></label>`}<p class="fine" style="margin:2px 0 0">高 H 是櫃身高（不含檯面）${c.top?`，總高 ${Math.round((c.H+c.top)*10)/10} cm`:''}。檯面填 0 就不畫。內部可用高度 ${inner} cm。</p></section>
   <section class="sec">${cabPreview(c)}<div class="r2">${I('cab.tag',c.tag,{label:'編號'})}${I('cab.name',c.name,{label:'名稱'})}</div></section>
   <section class="sec"><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cabAuto">自動比例並置中</button>${c.solo?'':'<button class="btn" data-act="cabPlan">在平面圖上找到它</button>'}</div><div class="acts" style="margin-bottom:8px"><button class="btn" data-act="cab3dUp">${c.img3d?'更換 3D 參考圖':'上傳 3D 參考圖'}</button>${c.img3d?'<button class="btn" data-act="cab3dDel">移除 3D 圖</button>':''}</div><p class="fine" style="margin:0 0 8px">3D 參考圖會放在出圖的材料說明下方，給師傅看樣式。</p><button class="btn dng full" data-act="cabDel">刪除櫃體</button></section>`;
  if(tab==='mat')return `<section class="sec"><h3>材料說明<small>SPEC</small></h3>${CAB_SPEC.map(([k,l])=>I('spec.'+k,(c.spec||{})[k]||'',{label:l})).join('')}<p class="fine" style="margin:0">會標註在施工圖上。</p></section>`;
@@ -2639,7 +2643,7 @@ function onField(el,final){
  if(c){switch(f){
   case 'cab.tag':c.tag=v.trim()||c.tag;if(final)renderSheets();break;case 'cab.name':c.name=v;if(final)renderSheets();break;
   case 'cab.W':if(ok&&n>=10){const tot=c.cols.reduce((s,x)=>s+x.w,0)||1;let acc=0;c.cols.forEach((col,i)=>{if(i===c.cols.length-1)col.w=r1(n-acc);else{col.w=r1(col.w/tot*n);acc+=col.w;}});c.W=n;rp=final;}break;
-  case 'cab.D':if(ok&&n>=10)c.D=n;break;case 'cab.H':if(ok&&n>=10){c.H=n;rp=final;}break;case 'cab.kick':if(ok&&n>=0){c.kick=n;rp=final;}break;case 'cab.top':if(ok&&n>=0&&n<=20){c.top=n;rp=final;}break;case 'cab.kind':cabSetKind(c,v);rp=true;break;case 'cab.pull':cabSetPull(c,v);rp=true;break;
+  case 'cab.D':if(ok&&n>=10)c.D=n;break;case 'cab.H':if(ok&&n>=10){c.H=n;rp=final;}break;case 'cab.kick':if(ok&&n>=0){c.kick=n;rp=final;}break;case 'cab.top':if(ok&&n>=0&&n<=20){c.top=n;rp=final;}break;case 'cab.kind':cabSetKind(c,v);rp=true;break;case 'cab.pull':cabSetPull(c,v);rp=true;break;case 'cab.ppos':cabSetPull(c,null,v);rp=true;break;
   case 'cab.sec':c.sec=+v;break;
   case 'col.w':if(ok&&n>=5){c.cols[ci].w=n;c.W=r1(c.cols.reduce((s,x)=>s+x.w,0));rp=final;}break;
   case 'cell.t':{const cl=c.cols[ci].cells[ri];cl.t=v;if(v==='door'&&!cl.hinge)cl.hinge='L';cur.cell=[ci,ri];rp=true;break;}
