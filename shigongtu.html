@@ -539,7 +539,7 @@ const CAB_KIND={wood:{n:'木工櫃',spec:{body:'18mm 木心板，內部貼美耐
 function cabSetKind(c,kind){const old=CAB_KIND[c.kind||'wood'],nw=CAB_KIND[kind];if(!nw)return;c.spec=c.spec||{};for(const k in nw.spec){const cv=c.spec[k];if(!cv||cv===old.spec[k]||cv===(CAB_SPEC.find(x=>x[0]===k)||[])[2])c.spec[k]=nw.spec[k];}c.kind=kind;}
 const CAB_PULL={diag:['下斜把','斜切把手'],J:['J把手','J 型鋁把手'],Z:['Z把手','Z 型鋁把手'],push:['拍拍手','拍拍手（按壓反彈器）']};
 const CAB_PPOS={bottom:'下緣',top:'上緣',side:'開門側（對開門中縫）'};
-const cabPullDef=v=>v==='Z'?'side':v==='J'?'top':'bottom';
+const cabPullDef=v=>v==='Z'?'side':'bottom';
 const cabPullText=(v,pos)=>v==='push'?CAB_PULL.push[1]:CAB_PULL[v][1]+'（門片'+(pos==='side'?'開門側':CAB_PPOS[pos])+'）';
 function cabPullIsAuto(cur){if(!cur||cur==='斜切隱把'||cur==='下斜把（門片下緣斜切）'||cur==='J 型鋁把手（上緣）'||cur==='Z 型鋁把手（開門側）')return true;for(const v in CAB_PULL)for(const p in CAB_PPOS)if(cabPullText(v,p)===cur)return true;return false;}
 function cabSetPull(c,v,pos){if(v&&!CAB_PULL[v])return;if(v){if(v!==c.pull)c.ppos=cabPullDef(v);c.pull=v;}if(pos&&CAB_PPOS[pos])c.ppos=pos;c.spec=c.spec||{};if(cabPullIsAuto(c.spec.handle))c.spec.handle=cabPullText(c.pull||'diag',c.ppos||cabPullDef(c.pull||'diag'));}
