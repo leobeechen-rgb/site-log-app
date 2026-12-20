@@ -900,7 +900,7 @@ function buildCab(sh,c){
   const PU=cl.pu||c.pull||'diag',PP=cl.pp||(cl.pu?cabPullDef(cl.pu):(c.ppos||cabPullDef(PU))),PL=+(cl.pu?cl.pl:(cl.pl||c.plen))||0,pull=(xa,xb,ya,yb,side)=>{const lw=xb-xa,lh=yb-ya;
    if(PU==='push'){const px=side==='R'?xb-4:side==='L'?xa+4:(xa+xb)/2;b.c([px,ya+Math.min(4,lh*.2)],.8,{...st,w:.2,fill:'w'});return;}
    const pos=PP==='side'&&!side?'top':PP,t=Math.min(2.5,(pos==='side'?lw:lh)*.25),strip=PU!=='diag',lab=strip&&PL>0;
-   if(pos==='side'){let a=ya+g,e=yb-g;if(strip&&PL>0&&PL<e-a){const mid=lh>120?Math.min(Math.max(-100,a+PL/2),e-PL/2):(a+e)/2;a=mid-PL/2;e=mid+PL/2;}
+   if(pos==='side'){let a=ya+g,e=yb-g;if(strip&&PL>0&&PL<e-a){a=e-PL;}
     const sx=side==='R'?xb-g-t:xa+g;if(strip){b.rect(sx,a,t,e-a,{...st,w:.25,fill:'w'});if(lab)b.t([side==='R'?sx-1.2:sx+t+1.2,(a+e)/2],String(PL),1.5,{L:'CAB',col:'g',anc:side==='R'?'end':'start',bl:'mid'});}
     else{const lx=side==='R'?xb-Math.min(2,lw*.15):xa+Math.min(2,lw*.15);b.l([lx,ya+g],[lx,yb-g],{...st,w:.2,dash:'dash'});}}
    else{let a=xa+g,e=xb-g;if(strip&&PL>0&&PL<e-a){if(side==='R'){a=e-PL;}else if(side==='L'){e=a+PL;}else{const m=(a+e)/2;a=m-PL/2;e=m+PL/2;}}
