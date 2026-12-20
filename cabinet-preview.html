@@ -53,7 +53,7 @@ main{max-width:1600px;margin:auto;padding:18px 16px 48px;display:grid;gap:18px;g
 #elev{display:none;padding:10px}
 #elev rect{fill:var(--wood);stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
 #elev .in{fill:var(--bg2)}#elev .kick{fill:var(--bg2);stroke-dasharray:4 3}
-#elev .fr{fill:color-mix(in srgb,var(--wood) 82%,#fff);cursor:pointer}
+#elev .fr{fill:color-mix(in srgb,var(--dwood,var(--wood)) 82%,#fff);cursor:pointer}
 #elev .ol{fill:transparent;cursor:pointer}
 #elev line{stroke:var(--acc);stroke-width:1;vector-effect:non-scaling-stroke}
 #elev .fl{stroke:var(--ink);opacity:.5}#elev .rod{stroke:var(--ink);stroke-width:3}#elev .sw{stroke:var(--ink);stroke-dasharray:6 5;opacity:.55}
@@ -142,9 +142,32 @@ input[type=number],select{width:100%;min-height:44px;padding:8px 10px;border:1px
     <div class="thumbs" id="thumbs"></div>
     <p class="tip" id="imgTip">選中的圖會放在櫃體圖旁邊對照；再點一次就收起來。</p>
   </div>
-  <div class="box"><h2>櫃身顏色</h2><div class="sw2" id="woods"></div></div>
+  <style>.cl{margin:4px 0 6px;font-size:14px;font-weight:500}.cl+.sw2{margin-bottom:6px}.box input[type=text]{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:16px;margin:6px 0 10px}</style>
+  <div class="box"><h2>顏色</h2>
+    <p class="cl">桶身</p><div class="sw2" id="woods"></div>
+    <input type="text" id="wName" placeholder="桶身色號／品名（選填）" aria-label="桶身色號或品名">
+    <p class="cl">門片</p><div class="sw2" id="dwoods"></div>
+    <input type="text" id="dName" placeholder="門片色號／品名（選填）" aria-label="門片色號或品名">
+  </div>
 </aside>
 </main>
+<style>
+.bom{max-width:1600px;margin:0 auto 48px;padding:0 16px}
+.bom details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px 16px}
+.bom summary{cursor:pointer;font-weight:700;font-size:16px;padding:12px 0;min-height:44px}
+.bom .tw{overflow-x:auto}
+.bom table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 18px}
+.bom th,.bom td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.bom th{color:var(--mute);font-weight:500;font-size:13px}
+.bom td.n,.bom th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bom h3{font-size:15px;margin:10px 0 2px}
+.bom .row .gb{flex:0 1 auto}
+</style>
+<section class="bom" aria-label="板件材料表與五金清單"><details open><summary>板件材料表＋五金清單</summary>
+<div id="bomOut"></div>
+<div class="row"><button class="gb" id="csv">匯出 CSV（Excel 可開）</button></div>
+<p class="tip">尺寸單位 mm，為裁切參考，未含封邊；抽屜箱體另計。跟著上面的櫃體設定自動更新。</p>
+</details></section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -180,7 +203,7 @@ function split(total,vals){
 function model(){S.asg={};
   const W=S.W*10,H=S.H*10,D=S.D*10,t=+S.t,k=S.k*10,g=3,bt=8,dd=D-bt;
   const B=[],fronts=[],segs=[],warn=[],RD=[],SH=[];
-  const box=(x,y,z,w,h,d,m)=>B.push({x,y,z,w,h,d,m});
+  const box=(x,y,z,w,h,d,m,nm)=>B.push({x,y,z,w,h,d,m,n:nm});
   const n=S.cols.length,cs=split(W,S.cols.map(c=>c.w));
   if(cs.bad)warn.push('有格子寬度太窄或總和超過櫃寬');
   const xb=[0];cs.out.forEach(w=>xb.push(xb[xb.length-1]+w));const cwo=cs.out;
@@ -188,24 +211,24 @@ function model(){S.asg={};
   const HS=S.cols.map((c,i)=>{const hs=split(H-k,c.segs.map(q=>q.h));if(hs.bad)warn.push(`第 ${i+1} 格分段高度不合理`);return hs.out;});
   const base=S.cols.map((c,i)=>{const L=c.segs.length;return c.segs[L-1].type==='float'&&L>1?k+HS[i][L-1]:k;});
   const y1=H-t,y0=k+t;
-  const sL=S.noL?0:t,sR=S.noR?W:W-t;if(!S.noL)box(0,0,0,t,H,D,'body');if(!S.noR)box(W-t,0,0,t,H,D,'body');
-  box(sL,H-t,0,sR-sL,t,D,'body');
+  const sL=S.noL?0:t,sR=S.noR?W:W-t;if(!S.noL)box(0,0,0,t,H,D,'body','左側板');if(!S.noR)box(W-t,0,0,t,H,D,'body','右側板');
+  box(sL,H-t,0,sR-sL,t,D,'body','頂板');
   S.cols.forEach((c,i)=>{
     const x0=i?xb[i]+t/2:sL,x1=i<n-1?xb[i+1]-t/2:sR,cw=x1-x0,bs=base[i];
-    {const L=c.segs.length,lr=c.segs[L-1].type==='float'&&L>1?c.segs[L-2]:c.segs[L-1];if(lr.in!=='nob')box(x0,bs,0,cw,t,D,'body');}
-    if(bs===k&&k>0)box(x0,0,D-t,cw,k,t,'kick');
-    box(x0,bs+t,0,cw,y1-bs-t,bt,'back');
-    if(i){const lo=(base[i-1]!==k||base[i]!==k)?0:k;box(xb[i]-t/2,lo,bt,t,y1-lo,dd,'body');}
+    {const L=c.segs.length,lr=c.segs[L-1].type==='float'&&L>1?c.segs[L-2]:c.segs[L-1];if(lr.in!=='nob')box(x0,bs,0,cw,t,D,'body','底板');}
+    if(bs===k&&k>0)box(x0,0,D-t,cw,k,t,'kick','踢腳板');
+    box(x0,bs+t,0,cw,y1-bs-t,bt,'back','背板');
+    if(i){const lo=(base[i-1]!==k||base[i]!==k)?0:k;box(xb[i]-t/2,lo,bt,t,y1-lo,dd,'body','中立板');}
     const fl=i?xb[i]+g/2:0,fr=i<n-1?xb[i+1]-g/2:W,fw=fr-fl;
     const hs=HS[i];let yt=H;const L=c.segs.length;
     c.segs.forEach((s,j)=>{
       const yb=j===L-1?k:yt-hs[j];
       if(s.type==='float'){segs.push({x:fl,w:fw,yb,yt,lo:yb,up:yt,type:'float',inn:'none',ci:i});yt=yb;return;}
       const last=j===L-1||(j===L-2&&c.segs[L-1].type==='float');
-      if(!last&&s.in!=='nob')box(x0,yb-t/2,bt,cw,t,dd,'body');
+      if(!last&&s.in!=='nob')box(x0,yb-t/2,bt,cw,t,dd,'body','固定層板');
       const top=yt-(j===0?1.5:g/2),bot=yb+(last?1.5:g/2),fh=top-bot;
       const lo=last?bs+t:yb+t/2,up=j===0?y1:yt-t/2,inn=s.type==='drawer'||s.type==='fixed'?'none':(s.in||'none');
-      if(inn[0]==='s'){const m=+inn.slice(1);for(let q=1;q<=m;q++){const sy=lo+q*(up-lo)/(m+1)-t/2;box(x0,sy,bt,cw,t,dd-2,'body');SH.push({x:x0,y:sy,w:cw});}}
+      if(inn[0]==='s'){const m=+inn.slice(1);for(let q=1;q<=m;q++){const sy=lo+q*(up-lo)/(m+1)-t/2;box(x0,sy,bt,cw,t,dd-2,'body','活動層板');SH.push({x:x0,y:sy,w:cw});}}
       if(inn==='hang'&&up-lo>300)RD.push({x:x0,y:up-60,z:bt+dd/2,len:cw});
       segs.push({x:fl,w:fw,yb,yt,lo,up,type:s.type,inn,ci:i,dn:+s.dn||1,ds:+s.ds||0});
       const key=`${i}-${j}`;
@@ -217,7 +240,7 @@ function model(){S.asg={};
       yt=yb;
     });
   });
-  if(+S.top>0)box(0,H,0,W,S.top*10,D+t,'body');
+  if(+S.top>0)box(0,H,0,W,S.top*10,D+t,'body','檯面');
   return {W,H,D,t,k,xb,B,fronts,segs,warn,y0,y1,RD,SH,cw:cwo,base};
 }
 
@@ -267,7 +290,7 @@ function build3D(){
   grid=new THREE.GridHelper(s,Math.max(4,Math.round(s/0.1)),0x9a958a,0xbdb8ad);grid.material.transparent=true;grid.material.opacity=.35;scene.add(grid);
   const wood=new THREE.MeshStandardMaterial({color:WOODS[S.wood][1],roughness:.78});
   const back=wood.clone();back.color.offsetHSL(0,0,-.07);
-  const frM=wood.clone();frM.color.offsetHSL(0,0,.04);
+  const frM=new THREE.MeshStandardMaterial({color:WOODS[S.dwood||S.wood][1],roughness:.78});frM.color.offsetHSL(0,0,.04);
   const eM=new THREE.LineBasicMaterial({color:0x000000,transparent:true,opacity:.28});
   const add=(x,y,z,w,h,d,mat,edges=true)=>{
     const geo=new THREE.BoxGeometry(w*SC,h*SC,d*SC),m=new THREE.Mesh(geo,mat);
@@ -361,7 +384,10 @@ function syncUI(){
   document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   
   document.querySelectorAll('#woods button').forEach(b=>b.classList.toggle('on',b.dataset.w===S.wood));
+  document.querySelectorAll('#dwoods button').forEach(b=>b.classList.toggle('on',b.dataset.d===(S.dwood||S.wood)));
   document.documentElement.style.setProperty('--wood',WOODS[S.wood][1]);
+  document.documentElement.style.setProperty('--dwood',WOODS[S.dwood||S.wood][1]);
+  $('wName').value=S.wName||'';$('dName').value=S.dName||'';
   const e=S.view!=='3d';$('elev').style.display=e?'block':'none';$('three').style.visibility=e?'hidden':'visible';
   $('hint').textContent=e?'':'拖曳旋轉　滾輪／雙指縮放';
 }
@@ -371,7 +397,7 @@ function save(){
 }
 function update(doFit){
   M=model();build3D();if(doFit)fit();elev();draw();
-  setIW();
+  setIW();renderBom();
   const lay=S.cols.map(c=>c.segs.map(s=>TYPES[s.type]).join('＋')).join('｜');
   $('sum').innerHTML=`<b>${S.W} × ${S.H} × ${S.D} cm</b>　${S.cols.length} 格（${lay}）　門片 ${M.fronts.length} 片`+(M.warn.length?`　<span class="warn">${M.warn.join('；')}</span>`:'');
   save();sendBack();
@@ -393,6 +419,31 @@ function exportCab(){
 }
 let sentJ='',sendT=0;
 function sendBack(first){if(!FROM||parent===window)return;const d=exportCab(),j=JSON.stringify(d);if(first){sentJ=j;return;}if(j===sentJ)return;sentJ=j;clearTimeout(sendT);sendT=setTimeout(()=>{try{parent.postMessage({hb:'cab',d},location.origin);}catch(_){}},300);}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cName=p=>{const k=p==='w'?S.wood:(S.dwood||S.wood),t=((p==='w'?S.wName:S.dName)||'').trim();return WOODS[k][0]+(t?'　'+t:'');};
+let BOM=null;
+function renderBom(){
+  const P={},Hw={},wn=cName('w'),dn=cName('d');
+  const pa=(n,a,b,c,mat)=>{const d=[a,b,c].map(v=>Math.round(v)).sort((x,y)=>y-x);if(d[2]<=0)return;const k2=[n,...d,mat].join('|');(P[k2]||(P[k2]={n,L:d[0],W:d[1],T:d[2],mat,q:0})).q++;};
+  M.B.forEach(b=>pa(b.n||'板件',b.w,b.h,b.d,b.m==='back'?'背板':'桶身板（'+wn+'）'));
+  M.fronts.forEach(f=>pa(f.kind==='door'?'門片':f.kind==='drawer'?'抽頭':'封板',f.w,f.h,M.t,'門片板（'+dn+'）'));
+  const hw=(n,spec,q)=>{if(q>0){const k2=n+'|'+spec;(Hw[k2]||(Hw[k2]={n,spec,q:0})).q+=q;}};
+  const doors=M.fronts.filter(f=>f.kind==='door'),drw=M.fronts.filter(f=>f.kind==='drawer');
+  hw('鉸鏈','全蓋，依門高每片 2～5 個',doors.reduce((a,f)=>a+(f.h<900?2:f.h<1600?3:f.h<2000?4:5),0));
+  hw('抽屜滑軌',Math.max(250,Math.min(550,Math.floor((M.D-38)/50)*50))+' mm（組）',drw.length);
+  M.RD.forEach(r=>{hw('吊衣桿','Ø25　長 '+Math.round(r.len-4)+' mm',1);hw('吊衣桿座','',2);});
+  hw('層板粒','活動層板每片 4 個',M.SH.length*4);
+  hw('把手／隱把','依門片造型',doors.length+drw.length);
+  BOM={P:Object.values(P),H:Object.values(Hw)};
+  const tot=BOM.P.reduce((a,p)=>a+p.q,0);
+  $('bomOut').innerHTML=`<p style="margin:4px 0 0;font-size:15px"><b>桶身：</b>${esc(wn)}　　<b>門片：</b>${esc(dn)}</p><h3>板件（共 ${tot} 片）</h3><div class="tw"><table><thead><tr><th>#</th><th>名稱</th><th class="n">長</th><th class="n">寬</th><th class="n">厚</th><th>材料</th><th class="n">數量</th></tr></thead><tbody>${BOM.P.map((p,i)=>`<tr><td>${i+1}</td><td>${p.n}</td><td class="n">${p.L}</td><td class="n">${p.W}</td><td class="n">${p.T}</td><td>${esc(p.mat)}</td><td class="n">${p.q}</td></tr>`).join('')}</tbody></table></div><h3>五金</h3><div class="tw"><table><thead><tr><th>品項</th><th>規格</th><th class="n">數量</th></tr></thead><tbody>${BOM.H.map(h=>`<tr><td>${h.n}</td><td>${h.spec||'—'}</td><td class="n">${h.q}</td></tr>`).join('')}</tbody></table></div>`;
+}
+$('csv').addEventListener('click',()=>{
+  if(!BOM)return;const q=v=>`"${String(v).replace(/"/g,'""')}"`;
+  const rows=[['櫃體尺寸',`${S.W}x${S.H}x${S.D} cm`],['桶身顏色',cName('w')],['門片顏色',cName('d')],[],['#','名稱','長mm','寬mm','厚mm','材料','數量'],...BOM.P.map((p,i)=>[i+1,p.n,p.L,p.W,p.T,p.mat,p.q]),[],['五金','規格','數量'],...BOM.H.map(h=>[h.n,h.spec,h.q])];
+  const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`櫃體材料表_${S.W}x${S.H}x${S.D}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
 function toggle(key){return;
   if(!S.cur){flash('請先上傳並選一張門片圖');return;}
   if(S.asg[key]===S.cur)delete S.asg[key];else S.asg[key]=S.cur;
@@ -402,6 +453,7 @@ let ft;function flash(m){const h=$('hint');h.textContent=m;h.style.color='#c0562
 
 $('presets').innerHTML=Object.keys(PRESETS).map(k2=>`<button data-p="${k2}">${k2}</button>`).join('');
 $('woods').innerHTML=Object.entries(WOODS).map(([k2,[nm,c]])=>`<button data-w="${k2}"><i style="background:${c}"></i>${nm}</button>`).join('');
+$('dwoods').innerHTML=Object.entries(WOODS).map(([k2,[nm,c]])=>`<button data-d="${k2}"><i style="background:${c}"></i>${nm}</button>`).join('');
 
 $('presets').addEventListener('click',e=>{const p=e.target.closest('button')?.dataset.p;if(!p)return;Object.assign(S,clone(PRESETS[p]));syncUI();update(true);});
 for(const id of ['W','H','D','k']){
@@ -420,6 +472,9 @@ $('viewSeg').addEventListener('click',e=>{const v=e.target.closest('button')?.da
 $('hide').addEventListener('change',e=>{S.hide=e.target.checked;update();});
 
 $('woods').addEventListener('click',e=>{const w=e.target.closest('button')?.dataset.w;if(!w)return;S.wood=w;syncUI();update();});
+$('dwoods').addEventListener('click',e=>{const w=e.target.closest('button')?.dataset.d;if(!w)return;S.dwood=w;syncUI();update();});
+$('wName').addEventListener('input',e=>{S.wName=e.target.value;renderBom();save();});
+$('dName').addEventListener('input',e=>{S.dName=e.target.value;renderBom();save();});
 $('dims').addEventListener('change',e=>{S.dims=e.target.checked;elev();save();});
 $('resetView').addEventListener('click',()=>{fit();draw();});
 $('elev').addEventListener('click',e=>{const r=e.target.closest('[data-key]');if(r)toggle(r.dataset.key);});
