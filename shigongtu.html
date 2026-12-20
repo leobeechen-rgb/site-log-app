@@ -859,7 +859,7 @@ function cabHW(c){let hinge=0,slide=0,shelf=0,rod=0;c.cols.forEach(col=>col.cell
  const leaves=cl.t==='door'?(cl.leaves>2?cl.leaves:cl.hinge==='LR'?2:1):0;const per=cl.h<=100?2:cl.h<=160?3:4;hinge+=leaves*per;if(cl.t==='drawer')slide+=Math.max(1,cl.dside|0);shelf+=cellShelves(cl).length;if(cl.t==='hang'||((cl.t==='door'||cl.t==='open')&&cl.rod))rod+=cl.t==='hang'?1:cellRodYs(cl).length;}));return{hinge,slide,shelf,rod};}
 const CAB_WALL=12;function cabPlanY(c,k){return -c.H-(c.top||0)-24*k;}
 function cabGap(c,k){return (26+6*Math.max(0,c.cols.length-2))*k;}
-function cabBox(c,k){const gap=cabGap(c,k);return{x0:-18*k,y0:cabPlanY(c,k)-c.D-CAB_WALL-6*k,x1:c.W+gap+c.D+12*k,y1:30*k};}
+function cabBox(c,k){const gap=cabGap(c,k);return{x0:-18*k,y0:cabPlanY(c,k)-c.D-CAB_WALL-6*k,x1:c.W+gap+c.D+58*k,y1:34*k};}
 function cabAutoScale(c){for(const S of [10,15,20,25,30,40,50,60]){const k=S/10,bx=cabBox(c,k);if((bx.x1-bx.x0)/k<=282&&(bx.y1-bx.y0)/k<=228)return S;}return 60;}
 function cabFit(sh,c){const k=sh.scale/10,bx=cabBox(c,k);const cx=(bx.x0+bx.x1)/2,cy=(bx.y0+bx.y1)/2;sh.ox=cx-168*k;sh.oy=cy-132*k;}
 /* ---------- 3D 參考圖（每座櫃體一張，存在 IndexedDB） ---------- */
@@ -939,6 +939,21 @@ function buildCab(sh,c){
   if(cl.t==='hang'){b.c([X0+D/2,y0+6],1.3,{...st,w:.25,fill:'w'});}
   if(cl.t==='appl'){const ad=Math.min(D-8,45);b.rect(X0+2,y0+2,ad,Math.max(2,hh-5),{L:'CAB-HIDDEN',w:.13,col:'g',dash:'hidden'});}
   yy=y1;});
+ if(DV){/* 材質與深度標註 */
+  const sp=c.spec||{},cs=[],ok=v=>v&&v!=='—';
+  const pc=(pt,t)=>{if(t)cs.push({pt,t});};
+  if(TOP>0)pc([X0+D*.6,-H-TOP/2],'檯面　'+(ok(sp.top)?sp.top:TOP+'cm'));
+  pc([X0+D*.4,-H+TH/2],'桶身　'+(sp.body||''));
+  {let yy=-H,f=null;for(const cl of sc.cells){const a=cellShelves(cl);if(a.length){f=yy+a[0];break;}yy+=cl.h;}if(f!=null)pc([X0+D*.55,f],'層板　'+TH*10+'mm 同桶身');}
+  pc([X0+D-.4,(-H-kick)/2],'背板　'+(sp.back||''));
+  if(kick>0)pc([X0+TH/2,-kick/2],'踢腳　'+(sp.kick||''));
+  cs.sort((a,b2)=>a.pt[1]-b2.pt[1]);
+  const tx=X0+D+24*k;let last=-1e9;
+  cs.forEach(o=>{const ty=Math.max(o.pt[1],last+4.5*k);last=ty;b.c(o.pt,.35*k,{L:'TEXT',w:.13,col:'k',fill:'k'});b.l(o.pt,[tx-3*k,ty],{L:'TEXT',w:.13,col:'k'});b.l([tx-3*k,ty],[tx-.6*k,ty],{L:'TEXT',w:.13,col:'k'});b.t([tx,ty],o.t,1.9,{L:'TEXT',col:'k',anc:'start',bl:'mid'});});
+  {let yy=-H,dd=null;for(const cl of sc.cells){if(cl.t==='door'||cl.t==='drawer')dd=yy+cl.h;yy+=cl.h;}
+   if(dd!=null&&ok(sp.door)){const p0=[X0-TH/2,dd-1],ty=dy+13*k;b.c(p0,.35*k,{L:'TEXT',w:.13,col:'k',fill:'k'});b.l(p0,[X0-TH/2,ty],{L:'TEXT',w:.13,col:'k'});b.l([X0-TH/2,ty],[X0+1.5*k,ty],{L:'TEXT',w:.13,col:'k'});b.t([X0+2.2*k,ty],'門片　'+sp.door,1.9,{L:'TEXT',col:'k',anc:'start',bl:'mid'});}}
+  const ind=Math.round((D-.8)*10)/10;drawDim(b,[X0,0],[X0+D-.8,0],dy+6*k,k,null,RD);b.t([X0+D,dy+7*k],'內深 '+ind,1.7,{L:'TEXT',col:'g',anc:'start',bl:'mid'});b.t([X0+D,dy+1*k],'櫃深',1.7,{L:'TEXT',col:'g',anc:'start',bl:'mid'});
+ }
  if(DV){drawDim(b,[X0,0],[X0+D,0],dy,k,null,RD);drawDim(b,[X0+D,0],[X0+D,-kick],5*k,k,null,RD);drawDim(b,[X0+D,0],[X0+D,-H],11*k,k,null,RD);if(TOP>0){drawDim(b,[X0+D,-H],[X0+D,-H-TOP],5*k,k,null,RD);drawDim(b,[X0+D,0],[X0+D,-H-TOP],17*k,k,null,RD);}}
  vt(X0,DV?'側剖面圖':'側立面圖',(DV?'SECTION  1/':'SIDE ELEVATION  1/')+S);
  /* ----- plan strip (above elevation, front faces down) ----- */
