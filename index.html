@@ -17713,11 +17713,37 @@ function HbLinePost({project,photos,onClose,notify}){
           h('span',{className:'t'},(p.body||'').split('\n')[0]||'（只有照片）',(p.photo_urls||[]).length?'・'+p.photo_urls.length+' 張照片':''),
           h('em',{style:{color:st[1],background:st[2]}},st[0]),
           p.status==='pending'?h('button',{type:'button',onClick:()=>cancel(p)},'取消'):null)}))):null)))}
+var HB_PB_CSS=`.hbpb{display:flex;gap:32px;align-items:flex-start;color:#2A2622}
+.hbpb button{font-family:inherit;cursor:pointer;border-radius:0}.hbpb button:focus-visible{outline:2px solid #A24B30;outline-offset:2px}.hbpb button:disabled{cursor:default;opacity:.55}
+.hbpb-side{flex:none;width:264px;display:flex;flex-direction:column;position:sticky;top:12px}
+.hbpb-up{min-height:46px;border:0;background:#2E4A3C;color:#FBF8F2!important;font-size:15px!important;margin-bottom:12px}
+.hbpb-albs{display:flex;flex-direction:column;max-height:60vh;overflow-y:auto;scrollbar-width:none}
+.hbpb-alb{flex:none;min-height:66px;border:0;border-bottom:1px solid #D9CDB9;background:none;color:#2A2622!important;padding:8px 16px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hbpb-alb span{min-width:0}.hbpb-alb b{display:block;font-size:16px;font-weight:500;line-height:1.4;overflow-wrap:anywhere}.hbpb-alb small{display:block;margin-top:2px;font-size:13px;color:#6A6056}.hbpb-alb em{flex:none;font-style:normal;font-size:14px;color:#6A6056}
+.hbpb-alb:hover:not(.on){background:#F3EDE1}.hbpb-alb.on{background:#2E4A3C;color:#FBF8F2!important}.hbpb-alb.on small,.hbpb-alb.on em{color:#D5D9CC}.hbpb-alb.on:disabled{opacity:1}
+.hbpb-new{min-height:48px;border:0;background:none;color:#2E4A3C!important;font-size:15px!important;text-align:left;padding:0 16px}
+.hbpb-main{flex:1;min-width:0;min-height:260px;outline:2px dashed transparent;outline-offset:8px}.hbpb-main.is-drag{outline-color:#2E4A3C}
+.hbpb-head{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;margin-bottom:12px}.hbpb-head h4{margin:0;font-family:inherit;font-size:22px;font-weight:500;letter-spacing:.04em;overflow-wrap:anywhere}.hbpb-sp{flex:1}
+.hbpb-sw{min-height:44px;border:0;background:none;padding:0;display:inline-flex;align-items:center;gap:10px;font-size:14px!important;color:#6A6056!important}
+.hbpb-sw i{position:relative;width:36px;height:20px;border-radius:10px;background:#8C8273}.hbpb-sw i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#FBF8F2;transition:left .15s}
+.hbpb-sw.on,.hbpb-sw.mixed{color:#2E4A3C!important}.hbpb-sw.on i{background:#2E4A3C}.hbpb-sw.on i::after{left:19px}.hbpb-sw.mixed i{background:#6B8175}.hbpb-sw.mixed i::after{left:11px}
+.hbpb-line{min-height:42px;border:1px solid #2E4A3C;background:none;color:#2E4A3C!important;font-size:14px!important;padding:0 16px}
+.hbpb-more{position:relative;margin-left:-14px}.hbpb-more>button{width:44px;height:44px;border:0;background:none;color:#2A2622!important;font-size:20px!important;line-height:1}
+.hbpb-scrim{position:fixed;inset:0;z-index:20}.hbpb-menu{position:absolute;right:0;top:46px;z-index:21;width:180px;background:#FBF8F2;border:1px solid #2E4A3C;display:flex;flex-direction:column}
+.hbpb-menu button{min-height:44px;border:0;background:none;text-align:left;padding:0 16px;font-size:15px!important;color:#2A2622!important}.hbpb-menu button:hover{background:#F0E9DB}.hbpb-menu button.del{color:#A24B30!important}.hbpb-menu hr{margin:0;border:0;border-top:1px solid #D9CDB9}
+.hbpb-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;background:#EFE8DA;padding:8px 16px;margin-bottom:12px;font-size:15px;min-height:60px}.hbpb-bar input[type=text]{flex:1 1 160px;min-width:0;min-height:42px;border:1px solid #BDB19C;border-radius:0;background:#FBF8F2;padding:0 12px;font:inherit;font-size:15px}
+.hbpb-bar label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.hbpb-bar label input{width:18px;height:18px;accent-color:#2E4A3C}.hbpb-bar button{min-height:42px;border:0;background:none;padding:0 8px;font-size:15px!important;color:#2A2622!important}.hbpb-bar button.go{background:#2E4A3C;color:#FBF8F2!important;padding:0 20px}
+.hbpb-msg{margin:0 0 12px;font-size:14px;color:#2E4A3C}.hbpb-msg.err{color:#A24B30}.hbpb-none{margin:0;padding:72px 16px;text-align:center;font-size:15px;color:#6A6056;border:1px solid #E4DACA}
+.hbpb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:8px}.hbpb-grid button{position:relative;display:block;width:100%;aspect-ratio:1/1;height:auto!important;min-height:0!important;padding:0!important;border:0!important;background:#E9E1D2;overflow:hidden;cursor:zoom-in}
+.hbpb-grid img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;object-fit:cover}.hbpb-grid span{position:absolute;left:0;bottom:0;background:#2A2622;color:#FBF8F2;font-size:12px;line-height:1;padding:5px 7px}
+@media (max-width:1600px){.hbpb{gap:24px}.hbpb-side{width:210px}.hbpb-bar{gap:8px 10px;padding:8px 12px}.hbpb-bar input[type=text]{flex-basis:90px}}
+@media (max-width:1200px){.hbpb{flex-direction:column;gap:20px}.hbpb-side{position:static;width:100%}.hbpb-main{width:100%}.hbpb-albs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;max-height:none}.hbpb-alb{padding:8px 12px;min-height:60px}.hbpb-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}}
+@media (max-width:680px){.hbpb-alb{padding:8px;gap:4px}.hbpb-alb small{font-size:12px;white-space:nowrap}.hbpb-alb em{font-size:13px;align-self:flex-start;padding-top:2px}}`;
 function HbCasePhotos({project,notify,onDirty}){
   const h=u.default.createElement,pid=project.id;
   const [albums,setAlbums]=u.useState(null),[photos,setPhotos]=u.useState([]),[sel,setSel]=u.useState('all');
   const [files,setFiles]=u.useState([]),[aid,setAid]=u.useState(''),[note,setNote]=u.useState(''),[vis,setVis]=u.useState(false);
-  const [prog,setProg]=u.useState(null),[msg,setMsg]=u.useState(null),[drag,setDrag]=u.useState(false),[lb,setLb]=u.useState(null),[linePost,setLinePost]=u.useState(false);
+  const [prog,setProg]=u.useState(null),[msg,setMsg]=u.useState(null),[drag,setDrag]=u.useState(false),[lb,setLb]=u.useState(null),[linePost,setLinePost]=u.useState(false),[menu,setMenu]=u.useState(false);
   const inp=u.useRef(null),alive=u.useRef(true);
   const say=t=>notify?notify(t):alert(t);
   const COLS='id,album_id,url,path,note,uploaded_at,visible_to_owner';
@@ -17738,7 +17764,7 @@ function HbCasePhotos({project,notify,onDirty}){
   const albumName=id=>((albums||[]).find(x=>x.id===id)||{}).name||'';
   const newAlbum=async()=>{const name=(prompt('新相簿名稱（例如：現況照片、木作工程）','')||'').trim();if(!name)return;
     const{data,error}=await q.from('sitelog_albums').insert({project_id:pid,name}).select().single();
-    if(error){say('建立相簿失敗：'+error.message);return}setAlbums(l=>[...(l||[]),data]);setAid(data.id);say('已建立相簿「'+name+'」')};
+    if(error){say('建立相簿失敗：'+error.message);return}setAlbums(l=>[...(l||[]),data]);setAid(data.id);setSel(data.id);say('已建立相簿「'+name+'」')};
   const renameAlbum=async a=>{const name=(prompt('相簿名稱',a.name)||'').trim();if(!name||name===a.name)return;
     const{error}=await q.from('sitelog_albums').update({name}).eq('id',a.id).eq('project_id',pid);
     if(error){say('改名失敗：'+error.message);return}setAlbums(l=>l.map(x=>x.id===a.id?{...x,name}:x));say('已改名為「'+name+'」')};
@@ -17749,10 +17775,10 @@ function HbCasePhotos({project,notify,onDirty}){
     const{error}=await q.from('sitelog_albums').delete().eq('id',a.id).eq('project_id',pid);if(error){say('刪除相簿失敗：'+error.message);return}
     setAlbums(l=>l.filter(x=>x.id!==a.id));setPhotos(l=>l.filter(x=>x.album_id!==a.id));if(sel===a.id)setSel('all');if(aid===a.id)setAid('');
     window.HB_projOps&&window.HB_projOps.update(pid,{photoCount:Math.max(0,photos.length-gone.length)});say('相簿已刪除')};
-  const bulkVis=async(list,next,label)=>{
+  const bulkVis=async(list,next,label,ask=true)=>{
     const ids=(list||[]).filter(x=>(x.visible_to_owner!==false)!==next).map(x=>x.id);
     if(!ids.length){say('「'+label+'」的照片已經全部是'+(next?'業主可見':'僅公司可見'));return}
-    if(!confirm('「'+label+'」有 '+ids.length+' 張要改為'+(next?'業主可見':'僅公司可見')+'，確定嗎？'))return;
+    if(ask&&!confirm('「'+label+'」有 '+ids.length+' 張要改為'+(next?'業主可見':'僅公司可見')+'，確定嗎？'))return;
     const{error}=await q.from('sitelog_photos').update({visible_to_owner:next}).in('id',ids).eq('project_id',pid);
     if(error){say('設定失敗：'+error.message);return}
     setPhotos(l=>l.map(x=>ids.includes(x.id)?{...x,visible_to_owner:next}:x));say('已將 '+ids.length+' 張改為'+(next?'業主可見':'僅公司可見'))};
@@ -17768,10 +17794,12 @@ function HbCasePhotos({project,notify,onDirty}){
     window.HB_projOps&&window.HB_projOps.update(pid,{photoCount:Math.max(0,photos.length-1)})};
   const pick=list=>{const fs=Array.from(list||[]).filter(f=>!f.type||f.type.startsWith('image/')||/\.(heic|heif)$/i.test(f.name||''));
     if(!fs.length){setMsg({err:true,t:'請選擇照片檔（JPG、PNG、HEIC）'});return}setFiles(x=>[...x,...fs].slice(0,80));setMsg(null)};
+  /* 目前相簿：沒選過就用最近有新照片的那一本 */
+  const cur=(albums||[]).find(x=>x.id===sel)||(albums||[]).find(x=>photos[0]&&x.id===photos[0].album_id)||(albums||[])[0]||null;
   const upload=async()=>{
     if(!files.length){setMsg({err:true,t:'請先選擇照片'});return}
-    if(!aid){setMsg({err:true,t:'請先選擇或新增相簿'});return}
-    const target=pid,album=aid,list=files,n=note.trim()||null,share=vis;let ok=0,fail=0;const added=[];
+    if(!cur){setMsg({err:true,t:'請先新增相簿'});return}
+    const target=pid,album=cur.id,list=files,n=note.trim()||null,share=vis;let ok=0,fail=0;const added=[];
     setProg({done:0,total:list.length});setMsg(null);
     for(const f of list){
       try{const blob=await Ru(f),path=`${target}/${album}/${Be()}.jpg`;
@@ -17783,53 +17811,57 @@ function HbCasePhotos({project,notify,onDirty}){
     window.HB_projOps&&window.HB_projOps.update(target,{photoCount:(project.photoCount||0)+ok});
     if(!alive.current)return;
     setPhotos(l=>[...added,...l]);setProg(null);
-    if(ok){setFiles([]);setNote('');setSel(album)}
-    setMsg(fail?{err:true,t:'已上傳 '+ok+' 張，'+fail+' 張失敗，可以再按一次「上傳並儲存」重試失敗的照片'}
+    if(ok){setFiles([]);setNote('');setVis(false);setSel(album)}
+    setMsg(fail?{err:true,t:'已上傳 '+ok+' 張，'+fail+' 張失敗，請再選一次失敗的照片'}
       :{t:'已上傳 '+ok+' 張到「'+albumName(album)+'」'+(share?'，業主可見':'，僅公司可見')})};
-  const shown=sel==='all'?null:photos.filter(x=>x.album_id===sel);
+  const shown=cur?photos.filter(x=>x.album_id===cur.id):[];
+  const pubOf=ps=>ps.filter(x=>x.visible_to_owner!==false).length;
   const dlList=(list,name)=>window.HB_downloadPhotos&&window.HB_downloadPhotos((list||[]).map(x=>({...x,uploadedAt:x.uploaded_at})),[project&&project.name,name].filter(Boolean).join('_'));
-  const ordered=(albums||[]).flatMap(a=>photos.filter(x=>x.album_id===a.id));
-  const lbList=shown||ordered,lbCur=lb!=null?lbList[lb]:null;
+  const lbList=shown,lbCur=lb!=null?lbList[lb]:null;
   const lbStep=d=>setLb(i=>i==null||lbList.length<2?i:(i+d+lbList.length)%lbList.length);
   HB_useLbKeys(!!lbCur,lbStep,()=>setLb(null));
-  const fig=(p,gi)=>h('figure',{key:p.id,className:'hbcp-ph'+(p.visible_to_owner===false?' is-private':'')},
-            h('button',{type:'button',className:'hbcp-phimg',onClick:()=>setLb(gi),'aria-label':'放大 '+(p.note||'照片')},h('img',{src:p.url,alt:p.note||'',loading:'lazy',decoding:'async'})),
-            h('figcaption',null,
-              h('span',{className:'hbcp-note'},p.note||'—'),
-              h('button',{type:'button',className:'hbcp-vis'+(p.visible_to_owner===false?'':' on'),title:p.visible_to_owner===false?'僅公司可見，點一下分享給業主':'業主看得到，點一下改為僅公司',onClick:()=>toggleVis(p)},p.visible_to_owner===false?'僅公司':'業主可見'),
-              h('button',{type:'button',className:'hbcp-ic',title:'編輯說明',onClick:()=>editNote(p)},'✎'),
-              h('button',{type:'button',className:'hbcp-ic',title:'刪除照片',onClick:()=>delPhoto(p)},'✕')));
-  return h('div',{className:'hbcp'},
+  const pub=pubOf(shown),visState=!shown.length?'none':pub===shown.length?'on':pub?'mixed':'off';
+  const visText={on:'業主看得到',off:'僅公司',mixed:'業主看得到 '+pub+'／'+shown.length}[visState];
+  const albState=ps=>{const n=pubOf(ps);return !ps.length?'還沒有照片':n===ps.length?'業主看得到':n?'業主看得到 '+n+'／'+ps.length:'僅公司'};
+  const mi=(t,fn,cls)=>h('button',{type:'button',role:'menuitem',className:cls||'',onClick:()=>{setMenu(false);fn()}},t);
+  return h('div',{className:'hbpb'},h('style',null,HB_PB_CSS),
     linePost&&h(HbLinePost,{project,photos,notify:say,onClose:()=>setLinePost(false)}),
-    h('div',{className:'hbcp-main'},
-      h('div',{className:'hbcp-bar'},h('h4',null,'相簿與照片'),h('span',{className:'hbcp-brk','aria-hidden':'true'}),h('button',{type:'button',className:'hbcp-b2 hbcp-newalb',onClick:newAlbum},'＋ 新增相簿'),h('button',{type:'button',className:'hbcp-b2 hbcp-sm hbcp-line',onClick:()=>setLinePost(true),title:'挑照片、寫進度，立即或排程發到案件 LINE 群組'},'發到 LINE 群組'),
-        h('button',{type:'button',className:'hbcp-b2 hbcp-sm hbcp-dl',title:sel==='all'?'下載這個案件的全部照片':'下載這本相簿的全部照片',onClick:()=>sel==='all'?dlList(photos,'全部照片'):dlList(photos.filter(x=>x.album_id===sel),albumName(sel))},sel==='all'?'下載全部照片':'下載相簿'),
-        h('button',{type:'button',className:'hbcp-b2 hbcp-sm',title:'目前畫面的所有照片一次分享給業主',onClick:()=>bulkVis(sel==='all'?photos:photos.filter(x=>x.album_id===sel),true,sel==='all'?'全部照片':albumName(sel))},'全部給業主看'),
-        h('button',{type:'button',className:'hbcp-b2 hbcp-sm',title:'目前畫面的所有照片一次改為僅公司可見',onClick:()=>bulkVis(sel==='all'?photos:photos.filter(x=>x.album_id===sel),false,sel==='all'?'全部照片':albumName(sel))},'全部僅公司'),
-        h('label',{className:'hbcp-sel'},h('span',{className:'wbc-sr'},'顯示相簿'),
-          h('select',{value:sel,onChange:e=>setSel(e.target.value)},h('option',{value:'all'},'全部相簿'),(albums||[]).map(a=>h('option',{key:a.id,value:a.id},a.name+'（'+count(a.id)+'）'))))),
-      albums===null?h('p',{className:'wbc-empty'},'讀取照片中…')
-      :sel==='all'?(albums.length?h('div',{className:'hbac-grid'},h('style',null,HB_ALBUM_CARD_CSS),albums.map(a=>{const ps=photos.filter(x=>x.album_id===a.id),pub=ps.filter(x=>x.visible_to_owner!==false).length,rg=HbAlbumRange(ps,'uploaded_at');
-          return h('article',{key:a.id,className:'hbac-card'},
-            HbAlbumCollage(h,ps.map(x=>({id:x.id,url:x.url})),()=>setSel(a.id),'開啟相簿 '+a.name),
-            h('div',{className:'hbac-body'},h('h4',{className:'hbac-name'},a.name),
-              h('div',{className:'hbac-meta'},h('span',null,ps.length+' 張'),rg&&h('span',null,rg)),
-              ps.length>0&&h('div',{className:'hbac-meta'},h('span',{className:'hbac-pill'+(pub===ps.length?' on':'')},pub===ps.length?'業主全部可見':pub===0?'僅公司可見':'業主可見 '+pub+'／'+ps.length))),
-            h('div',{className:'hbac-act'},
-              ps.length>0&&h('button',{type:'button',title:'這本相簿全部分享給業主',onClick:()=>bulkVis(ps,true,a.name)},'給業主看'),
-              ps.length>0&&h('button',{type:'button',title:'這本相簿全部改為僅公司可見',onClick:()=>bulkVis(ps,false,a.name)},'僅公司'),
-              h('span',{className:'sp'}),
-              h('button',{type:'button',title:'下載這本相簿','aria-label':'下載相簿 '+a.name,onClick:()=>dlList(ps,a.name)},'下載'),
-              h('button',{type:'button',title:'修改相簿名稱','aria-label':'修改相簿名稱 '+a.name,onClick:()=>renameAlbum(a)},'改名'),
-              h('button',{type:'button',className:'danger',title:'刪除相簿','aria-label':'刪除相簿 '+a.name,onClick:()=>delAlbum(a)},'刪除')))}))
-        :h('p',{className:'wbc-empty'},'還沒有相簿，按右邊「新增相簿」開始'))
-      :h('div',null,
-        h('button',{type:'button',className:'hbcp-back',onClick:()=>setSel('all')},'‹ 全部相簿'),
-        shown.length?h('div',{className:'hbcp-photos'},shown.map((p,i)=>fig(p,i)))
-          :h('p',{className:'wbc-empty'},'這本相簿還沒有照片'))),
+    albums===null?h('p',{className:'wbc-empty'},'讀取照片中…'):h(u.default.Fragment,null,
+    h('nav',{className:'hbpb-side','aria-label':'相簿'},
+      h('button',{type:'button',className:'hbpb-up',disabled:!!prog||!cur,onClick:()=>inp.current&&inp.current.click()},'＋ 上傳照片'),
+      h('input',{ref:inp,type:'file',accept:'image/*,.heic,.heif',multiple:true,hidden:true,onChange:e=>{pick(e.target.files);e.target.value=''}}),
+      h('div',{className:'hbpb-albs'},albums.map(a=>{const ps=photos.filter(x=>x.album_id===a.id),on=!!cur&&cur.id===a.id;
+        return h('button',{key:a.id,type:'button',className:'hbpb-alb'+(on?' on':''),'aria-pressed':on,disabled:!!prog,onClick:()=>{setSel(a.id);setMenu(false);setMsg(null)}},
+          h('span',null,h('b',null,a.name),h('small',null,albState(ps))),h('em',null,ps.length+' 張'))})),
+      h('button',{type:'button',className:'hbpb-new',onClick:newAlbum},'＋ 新增相簿')),
+    h('section',{className:'hbpb-main'+(drag?' is-drag':''),'aria-label':cur?cur.name:'照片',
+      onDragOver:e=>{if(cur&&[...((e.dataTransfer&&e.dataTransfer.types)||[])].includes('Files')){e.preventDefault();e.stopPropagation();setDrag(true)}},onDragLeave:e=>{if(!e.currentTarget.contains(e.relatedTarget))setDrag(false)},
+      onDrop:e=>{if(cur&&e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();e.stopPropagation();setDrag(false);pick(e.dataTransfer.files)}}},
+      cur?h(u.default.Fragment,null,
+        h('div',{className:'hbpb-head'},h('h4',null,cur.name),
+          visState!=='none'&&h('button',{type:'button',role:'switch','aria-checked':visState==='on',className:'hbpb-sw '+visState,title:visState==='on'?'點一下，整本改成僅公司':'點一下，整本給業主看',
+            onClick:()=>bulkVis(shown,visState!=='on',cur.name,visState==='mixed')},h('i',{'aria-hidden':true}),visText),
+          h('span',{className:'hbpb-sp'}),
+          h('button',{type:'button',className:'hbpb-line',onClick:()=>setLinePost(true),title:'挑照片、寫進度，立即或排程發到案件 LINE 群組'},'發到 LINE 群組'),
+          h('span',{className:'hbpb-more',onKeyDown:e=>{if(e.key==='Escape')setMenu(false)}},h('button',{type:'button','aria-label':'更多','aria-haspopup':'menu','aria-expanded':menu,onClick:()=>setMenu(!menu)},'⋯'),
+            menu&&h(u.default.Fragment,null,h('span',{className:'hbpb-scrim',onClick:()=>setMenu(false)}),h('span',{className:'hbpb-menu',role:'menu'},
+              shown.length>0&&mi('下載這本相簿',()=>dlList(shown,cur.name)),mi('改名',()=>renameAlbum(cur)),mi('刪除這本相簿',()=>delAlbum(cur),'del'),
+              photos.length>0&&h('hr'),photos.length>0&&mi('下載全部照片',()=>dlList(photos,'全部照片')),photos.length>0&&mi('全部相簿給業主看',()=>bulkVis(photos,true,'全部照片')),photos.length>0&&mi('全部相簿僅公司',()=>bulkVis(photos,false,'全部照片')))))),
+        (files.length>0||prog)&&h('div',{className:'hbpb-bar'},prog?h('span',{role:'status'},'上傳中 '+prog.done+'／'+prog.total+'，請先不要離開這一頁'):h(u.default.Fragment,null,
+          h('span',null,'已選 '+files.length+' 張，放進「'+cur.name+'」'),
+          h('input',{type:'text',value:note,onChange:e=>setNote(e.target.value),placeholder:'說明（可不填）','aria-label':'照片說明'}),
+          h('label',null,h('input',{type:'checkbox',checked:vis,onChange:e=>setVis(e.target.checked)}),'給業主看'),
+          h('button',{type:'button',className:'go',onClick:upload},'開始上傳'),h('button',{type:'button',onClick:()=>{setFiles([]);setNote('');setVis(false)}},'取消'))),
+        msg&&h('p',{className:'hbpb-msg'+(msg.err?' err':''),role:'status'},msg.t),
+        shown.length?h('div',{className:'hbpb-grid'},shown.map((p,i)=>h('button',{key:p.id,type:'button',onClick:()=>setLb(i),'aria-label':'放大 '+(p.note||'照片 '+(i+1)),title:p.note||''},
+            h('img',{src:p.url,alt:p.note||'',loading:'lazy',decoding:'async'}),visState==='mixed'&&p.visible_to_owner===false?h('span',null,'僅公司'):null)))
+          :h('p',{className:'hbpb-none'},'這本相簿還沒有照片，按「上傳照片」或把照片拖進來'))
+      :h(u.default.Fragment,null,msg&&h('p',{className:'hbpb-msg err'},msg.t),h('p',{className:'hbpb-none'},'還沒有相簿，先按「新增相簿」')))),
     lbCur&&HB_portal(h('div',{className:'wbk-lb',role:'dialog','aria-modal':'true','aria-label':'照片預覽',onClick:()=>setLb(null)},
       h('div',{className:'wbk-lbbar',onClick:e=>e.stopPropagation()},h('span',{className:'wbk-lbname'},lbCur.note||albumName(lbCur.album_id)),
-        h('span',{className:'wbk-lbn'},(lb+1)+' / '+lbList.length),h('button',{type:'button',className:'wbk-lbbtn','aria-label':'關閉',onClick:()=>setLb(null)},'✕')),
+        h('span',{className:'wbk-lbn'},(lb+1)+' / '+lbList.length),
+        h('button',{type:'button',className:'wbk-lbbtn',title:lbCur.visible_to_owner===false?'點一下給業主看':'點一下改成僅公司',onClick:()=>toggleVis(lbCur)},lbCur.visible_to_owner===false?'僅公司':'業主看得到'),
+        h('button',{type:'button',className:'wbk-lbbtn',onClick:()=>editNote(lbCur)},'寫說明'),h('button',{type:'button',className:'wbk-lbbtn',onClick:()=>delPhoto(lbCur)},'刪除'),h('button',{type:'button',className:'wbk-lbbtn','aria-label':'關閉',onClick:()=>setLb(null)},'✕')),
       h('div',{className:'wbk-lbstage',onClick:e=>e.stopPropagation(),...HB_lbSwipe(lbStep)},h('img',{src:lbCur.url,alt:lbCur.note||''})),
       lbList.length>1&&h('button',{type:'button',className:'wbk-lbnav prev','aria-label':'上一張（←）',title:'上一張（←）',onClick:e=>{e.stopPropagation();lbStep(-1)}},'‹'),
       lbList.length>1&&h('button',{type:'button',className:'wbk-lbnav next','aria-label':'下一張（→）',title:'下一張（→）',onClick:e=>{e.stopPropagation();lbStep(1)}},'›'))));
