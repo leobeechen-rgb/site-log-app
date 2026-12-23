@@ -14359,6 +14359,9 @@ const HB_LIB_CSS=`
 .wbk-casehead .wbk-caseedit{border-radius:0;background:none;border-color:#2E4A3C;color:#2E4A3C;font-size:14px;padding:0 14px;min-height:40px;margin:0;white-space:nowrap}
 .wbk-casehead .wbk-casefold{white-space:nowrap;min-height:40px}
 @media (max-width:1600px){.wbk-casehead{flex-wrap:wrap;padding-top:4px}.wbk-casehead .wbk-casetabs{order:9;flex:1 0 100%;margin:4px 0 0;min-height:48px}}
+.wbk-casemeta{display:none}
+@media (max-width:680px){
+.wbk-casemeta{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 14px;margin:-10px 0 14px;font-size:14px;line-height:1.6;color:#5F564C}.wbk-casemeta>:first-child{grid-column:1/-1}.wbk-casemeta a{color:#2E4A3C;text-underline-offset:4px;padding:6px 0}.wbk-casemeta button{min-height:44px;border:0;background:none;padding:0;font-size:14px!important;color:#2E4A3C!important;text-decoration:underline;text-underline-offset:4px}}
 @media (max-width:680px){.wbk-casehead h3{flex:1 0 calc(100% - 60px);white-space:normal}.wbk-casehead .wbk-casefold{margin-left:auto}}
 .wbk-casebody{min-height:180px;padding-bottom:28px}.wbk-case .wbk-casebody.wbk-pph{border-top:0!important;padding:0 0 20px!important}
       .hb-rc-embed .hb-dosHead{display:none!important}.hb-rc-embed .hb-dosWrap{padding:0!important;max-width:none!important;margin:0!important}.hb-rc-embed{background:transparent!important}.hb-rc-embed .hb-dosCount{font-size:16px!important}.hb-rc-embed .hb-dosNo{font-size:24px!important}.hb-rc-embed .hb-dosItem{padding-top:12px!important;padding-bottom:12px!important}.hb-rc-embed .hb-dosName{font-size:16px!important}.hb-rc-embed .hb-dosBar{padding-top:0!important;padding-bottom:10px!important;margin-top:0!important}
@@ -17400,6 +17403,7 @@ function HB_wbIcon(name,size){const s=size||16,p={width:s,height:s,viewBox:'0 0 
   return C('svg',p,...d.map((x,i)=>C(x[0],{key:i,...x[1]})))}
 
 /* 工作台搬到「專案資料與圖面」首層：沿用同一個 HB_useToday（同一份雲端資料），不另建資料 */
+function HB_isPhone(){try{return window.matchMedia("(max-width:680px)").matches}catch(e){return false}}
 function HbHubWorkbench({projects,onOpenProject,onCalendar,onTodayHub}){
   const tk=HB_useToday(projects||[],true),[proj,setProj]=u.useState(''),ref=u.useRef(null);
   return u.default.createElement(HbWorkbench,{tk,projects:projects||[],proj,setProj,wbRef:ref,onOpenProject,onCalendar,onTodayHub});
@@ -17898,7 +17902,7 @@ function HB_wbScrollTo(el,reduce){if(!el)return;try{
   const spTop=sp&&sp!==document.body?sp.getBoundingClientRect().top:0;
   el.style.scrollMarginTop=(Math.max(0,cover-spTop)+12)+'px';
   el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}catch(e){try{el.scrollIntoView()}catch(_){}}}
-function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setProj,wbRef,compact=false,onNew}){
+function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setProj,wbRef,compact=false,onNew,openCase=null}){
   const [dropOn,setDropOn]=u.useState(null);
   const h=u.default.createElement,{all,today,ready,error,sync}=tk;
   const [editing,setEditing]=u.useState(null),[drawer,setDrawer]=u.useState(null),[cfList,setCfList]=u.useState(false),[cfOpen,setCfOpen]=u.useState(null),[full,setFull]=u.useState(''),[toast,setToast]=u.useState('');
@@ -17921,7 +17925,7 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
   const sideOn=!!(compact&&cWide&&cSlot&&cSlot.isConnected);
   const tpv=sideOn?'':pv;
   /* 篩選單一案件時，工作台下方改放這個案件的照片縮圖（不顯示行程） */
-  const [pvPh,setPvPh]=u.useState(null),[pvTab,setPvTab]=u.useState('progress'),[pvData,setPvData]=u.useState({}),[pvFiles,setPvFiles]=u.useState(null),[pvLb,setPvLb]=u.useState(null);
+  const [pvPh,setPvPh]=u.useState(null),[pvTab,setPvTab]=u.useState(openCase&&openCase.tab||'progress'),[pvData,setPvData]=u.useState({}),[pvFiles,setPvFiles]=u.useState(null),[pvLb,setPvLb]=u.useState(null);
   HB_useLbKeys(!!(pvLb&&pvLb.list&&pvLb.list.length),d=>setPvLb(l=>l&&l.list.length>1?{...l,i:(l.i+d+l.list.length)%l.list.length}:l),()=>setPvLb(null));
   u.useEffect(()=>{setPvFiles(null);setPvLb(null);setPvData({})},[pv]);   /* 切換案件保留目前分頁 */
   const [agOpen,setAgOpen]=u.useState(null),[caseFold,setCaseFold]=u.useState(false),[caseMeta,setCaseMeta]=u.useState(false),caseDirty=u.useRef({});
@@ -17937,6 +17941,13 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
     setTimeout(()=>{const el=workRef.current;if(el){const r=el.getBoundingClientRect();if(r.top<0||r.top>window.innerHeight*0.6)el.scrollIntoView({behavior:'smooth',block:'start'})}},40)};
   u.useEffect(()=>{if(!compact)return;window.HB_inboxAdd=inboxAdd;return()=>{if(window.HB_inboxAdd===inboxAdd)delete window.HB_inboxAdd}});
   u.useEffect(()=>{if(pv)setArea('case')},[pv]);
+  /* 帶著案件進來：直接停在案件卡；上方資料陸續載入會推動版面，2.5 秒內持續對齊，手指一碰就停 */
+  u.useEffect(()=>{if(!openCase)return;let on=true;const stop=()=>{on=false};
+    const go=()=>{if(!on)return;const el=document.querySelector('.wbk-case');if(!el)return;const bar=[...document.querySelectorAll('.hbtt,.hb-topbar,header')].find(x=>getComputedStyle(x).position==='fixed'&&x.getBoundingClientRect().top<=0&&x.offsetHeight<120);
+      el.style.scrollMarginTop=((bar?bar.getBoundingClientRect().bottom:60)+8)+'px';el.scrollIntoView({block:'start',behavior:'auto'})};
+    const iv=setInterval(go,120),t=setTimeout(()=>{on=false;clearInterval(iv)},2500);go();
+    window.addEventListener('touchstart',stop,{passive:true});window.addEventListener('pointerdown',stop);window.addEventListener('wheel',stop,{passive:true});
+    return()=>{on=false;clearInterval(iv);clearTimeout(t);window.removeEventListener('touchstart',stop);window.removeEventListener('pointerdown',stop);window.removeEventListener('wheel',stop)}},[]);
   /* 桌機：點選案件後，上方待辦卡整張隱藏（方案 B）；選「全部」、再點一次同一案件、按「顯示待辦」或 Esc 叫回。
      公司事務不隱藏（那是看待辦用的）；手機維持原本「選案件自動收起行程」。不記住狀態，每次進頁都先顯示待辦。 */
   const [todoHide,setTodoHide]=u.useState(false),todoRef=u.useRef(null),todoFirst=u.useRef(true),todoTm=u.useRef(null);
@@ -18285,6 +18296,10 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
           h('button',{type:'button',className:'wbk-caseedit',onClick:()=>window.dispatchEvent(new CustomEvent('hb-owner-preview',{detail:pvP.id})),title:'用業主看到的畫面打開這個案件（只能看，不會送出資料）'},'業主畫面預覽'),h('button',{type:'button',className:'wbk-caseedit',onClick:()=>setCaseMeta(true),title:'案件狀態、預計完工、客戶資料、LINE 群組'},'編輯'),
           caseMeta&&typeof HbProjectMetaModal==='function'&&HB_portal(h('div',{className:'wbk-metawrap'},h(HbProjectMetaModal,{project:pvP,onCancel:()=>setCaseMeta(false),onSave:mv=>{try{window.HB_projOps&&window.HB_projOps.update(pvP.id,mv)}catch(e){}setCaseMeta(false);caseSay('專案已更新')}}))),
           h('button',{type:'button',className:'wbk-casefold'+(caseFold?' is-fold':''),'aria-expanded':!caseFold,onClick:()=>setCaseFold(!caseFold)},caseFold?'展開':'收合',HB_wbIcon('caret',14))),
+        !caseFold&&h('div',{className:'wbk-casemeta'},
+          pvP.address?h('a',{href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(pvP.address),target:'_blank',rel:'noopener noreferrer'},pvP.address):h('span',null,'還沒填地址'),
+          h('span',null,'預計完工　'+(pvP.expectedEnd?dshort(pvP.expectedEnd):'未定')),
+          h('button',{type:'button',title:'傳送業主登入資訊、設定密碼、匯出報表、下載打包、刪除案件',onClick:()=>{if(window.HB_caseCanLeave&&!window.HB_caseCanLeave())return;window.HB_openFullCase&&window.HB_openFullCase(pv)}},'更多功能')),
         !caseFold&&h('div',{className:'wbk-casebody wbk-pph'+(pvTab==='photos'?' is-photos':''),role:'tabpanel'},caseBody))
       :h('div',{className:'wbk-caseempty'},h('b',null,'請從上方選擇案件'),h('span',null,'點選上方「專案一覽」的案件卡，就能直接在這裡管理進度、照片、設備、材料、報價單、缺失、會議與收據。')));
     /* 桌機：待辦固定 200px、一律展開；手機維持選了案件自動收起 */
@@ -18904,6 +18919,11 @@ function HB_todoDate(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ta
 function HB_todoKey(){let who='company';try{who=localStorage.getItem('sitelog_admin_username')||who}catch{}return 'hb_today_v1:'+who}
 function HB_todoRead(){const raw=localStorage.getItem(HB_todoKey());if(!raw)return {manual:[],overrides:{}};const v=JSON.parse(raw);if(!v||!Array.isArray(v.manual)||!v.overrides||typeof v.overrides!=='object')throw Error('待辦資料格式不正確');return v}
 function Gy(){let[l,t]=(0,u.useState)(!0),[e,n]=(0,u.useState)(!1),[a,i]=(0,u.useState)([]),[o,f]=(0,u.useState)(()=>{try{let v=sessionStorage.getItem("hb_last_view");return v&&v!=="quoteImportPick"&&v!=="drawings"&&v!=="today"&&v!=="bookings"?v:"landing"}catch{return"landing"}}),[c,r]=(0,u.useState)(()=>{try{return sessionStorage.getItem("hb_last_project")||null}catch{return null}}),[d,h]=(0,u.useState)(!1),[m,p]=(0,u.useState)(null),[z,C]=(0,u.useState)(null),[hbOpenTab,hbSetOpenTab]=(0,u.useState)(()=>{try{return sessionStorage.getItem("hb_last_tab")||"overview"}catch{return"overview"}}),[hbNavN,hbSetNavN]=(0,u.useState)(0),[hbQuoteImport,hbSetQuoteImport]=(0,u.useState)(null),[hbProg,hbSetProg]=(0,u.useState)({}),D=async T=>{T?n(!0):t(!0);try{let{data:k,error:H}=await q.from("sitelog_projects").select("*, sitelog_photos(count), sitelog_quotes(count)").order("created_at",{ascending:!1});if(H){g("讀取案件失敗："+H.message);T||i([])}else i((k||[]).map(cm))}catch(k){g("讀取案件失敗："+(k.message||k))}finally{T?n(!1):t(!1)}},hbLoadProg=async()=>{try{let{data:ev}=await q.from("sitelog_schedule_events").select("project_id,project_name,start_date,end_date").eq("type","site").neq("status","cancelled");if(!ev)return;let by={};for(let x of ev){let st=x.start_date;if(!st)continue;let en=x.end_date||st;for(let k2 of [x.project_id,x.project_name?"name:"+x.project_name:null]){if(!k2)continue;let cur=by[k2];if(!cur){by[k2]={s:st,e:en}}else{if(st<cur.s)cur.s=st;if(en>cur.e)cur.e=en}}}hbSetProg(by)}catch{}},y=async()=>{let[T,k,H,B]=await Promise.all([q.from("sitelog_photos").select("size"),q.from("sitelog_quotes").select("size"),q.from("sitelog_files").select("size"),q.from("sitelog_materials").select("photo_size")]);if(T.error||k.error||H.error||B.error)return;let nl=(ql,je)=>(ql||[]).reduce((Ml,te)=>Ml+(Number(te[je])||0),0),hl=nl(T.data,"size")+nl(k.data,"size")+nl(H.data,"size")+nl(B.data,"photo_size");C(hl)};(0,u.useEffect)(()=>{D(!1),y(),hbLoadProg()},[]);(0,u.useEffect)(()=>{try{o&&o!=="quoteImportPick"&&sessionStorage.setItem("hb_last_view",o);c?sessionStorage.setItem("hb_last_project",c):sessionStorage.removeItem("hb_last_project");sessionStorage.setItem("hb_last_tab",hbOpenTab)}catch{}},[o,c,hbOpenTab]);
+/* 手機：不論從哪裡打開案件，都直接到「專案」頁的新版案件操作卡；卡片上的「更多功能」才開完整案件頁 */
+(0,u.useLayoutEffect)(()=>{if(o!=="detail"){window.__hbForceDetail=null;return}
+  if(!c||window.__hbForceDetail===c||!a.some(x=>x.id===c)||!HB_isPhone())return;
+  window.__hbOpenCase={id:c,tab:hbOpenTab==="overview"?"progress":hbOpenTab};f("home")},[o,c,a,hbOpenTab,hbNavN]);
+(0,u.useEffect)(()=>{window.HB_openFullCase=id=>{window.__hbForceDetail=id;r(id);hbSetOpenTab("overview");f("detail")}},[]);
 /* 通知中心導覽：開到指定案件分頁或功能頁（會檢查案件是否在可存取清單內） */
 (0,u.useEffect)(()=>{HB_NOTIF.start();
   const TABS=["overview","progress","photos","appliances","materials","files","quotes","defects","meetings"];
@@ -21385,8 +21405,9 @@ function mm({photos,index,onIndexChange,onClose,onAnnotate,onDelete,onDownload})
 
 function $y(l){return l==null?null:(l/(1024*1024)).toFixed(1)}function Iy({projects:l,onOpen:t,onNew:e,onRefresh:n,refreshing:a,storageUsedBytes:i,onManageStaff:o,pickerMode:hbPM,onBack:hbBack,onGoCompany:hbGoCo,progressRanges:hbProg={},onWbOpen:hbWbOpen,onCalendar:hbCal,onTodayHub:hbTodayHub,notify:hbNotify,onOpenHub:hbOpenHub}){
   let c=$y(i),r=i!=null?Math.min(100,i/10737418240*100):null,[hbMenuOpen,hbSetMenuOpen]=(0,u.useState)(!1);
-  const hbTk=HB_useToday(l,!hbPM),hbCounts=hbPM?{}:HB_wbProjectCounts(hbTk.all),[hbProj,hbSetProj]=(0,u.useState)(""),hbWbRef=(0,u.useRef)(null);
+  const hbTk=HB_useToday(l,!hbPM),hbCounts=hbPM?{}:HB_wbProjectCounts(hbTk.all),[hbOpenCase]=(0,u.useState)(()=>window.__hbOpenCase||null),[hbProj,hbSetProj]=(0,u.useState)(hbOpenCase?hbOpenCase.id:""),hbWbRef=(0,u.useRef)(null);
   (0,u.useEffect)(()=>{if(hbPM)return;document.body.classList.add("hb-wide");return()=>document.body.classList.remove("hb-wide")},[hbPM]);
+  (0,u.useEffect)(()=>{window.__hbOpenCase=null},[]);
   const hbShowProj=id=>{hbSetProj(id);setTimeout(()=>{const el=hbWbRef.current;if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},30)};
   /* 點案件卡＝篩選工作台（再點一次取消）；工作台不在畫面上半部時才捲上去 */
   const hbPickCard=id=>{if(hbProj===id)return;if(window.HB_caseCanLeave&&!window.HB_caseCanLeave())return;hbSetProj(id);setTimeout(()=>{const el=hbWbRef.current;if(!el)return;const r=el.getBoundingClientRect();if(r.top<0||r.top>window.innerHeight*0.45)el.scrollIntoView({behavior:HB_reduceMotion()?"auto":"smooth",block:"start"})},30)};
@@ -21434,7 +21455,7 @@ function $y(l){return l==null?null:(l/(1024*1024)).toFixed(1)}function Iy({proje
 
     /* 專案首頁：上方精簡工作台、左側待發布＋上傳檔案、下方專案卡片 */
     u.default.createElement("div",{className:hbPM?undefined:"hb-lib-grid",style:{padding:"6px 16px 112px",position:"relative",zIndex:1}},
-      !hbPM&&u.default.createElement("div",{className:"hb-lib-wb"},u.default.createElement(HbWorkbench,{tk:hbTk,projects:l,proj:hbProj,setProj:hbSetProj,wbRef:hbWbRef,compact:true,onNew:e,onOpenProject:hbWbOpen,onCalendar:hbCal,onTodayHub:hbTodayHub})),
+      !hbPM&&u.default.createElement("div",{className:"hb-lib-wb"},u.default.createElement(HbWorkbench,{tk:hbTk,projects:l,openCase:hbOpenCase,proj:hbProj,setProj:hbSetProj,wbRef:hbWbRef,compact:true,onNew:e,onOpenProject:hbWbOpen,onCalendar:hbCal,onTodayHub:hbTodayHub})),
       !hbPM&&u.default.createElement("aside",{className:"hb-lib-side","aria-label":"待發布與上傳"},u.default.createElement(HbDrawingHub,{sideOnly:true,projects:l,notify:hbNotify||(()=>{}),onBack:()=>{},onOpenHub:hbOpenHub})),
       u.default.createElement("div",{className:hbPM?undefined:"hb-lib-main"},
       !hbPM&&u.default.createElement("div",{className:"wb-projhead"},
