@@ -21891,7 +21891,9 @@ var HB_CD_CSS=`.hbcd{flex:1;min-width:0;display:flex;gap:32px}
 .hbsh .hbcd-top h4{flex-basis:100%}.hbsh .hbcd-top small{order:0;flex-basis:100%}.hbsh .hbcd-top .hbpb-sw{flex:1}.hbsh .hbcd-top .go,.hbsh .hbcd-top .ed{margin-left:0}
 .hbcd-dl.two{grid-template-columns:repeat(2,minmax(0,1fr))}.hbcd-dl.two .wide{grid-column:1/-1}
 .hbsh .hbpb-alb{flex-direction:column;align-items:flex-start;justify-content:center;gap:0}.hbsh .hbpb-alb span{width:100%;min-width:0}.hbsh .hbpb-alb small{display:block;overflow:hidden;text-overflow:ellipsis}.hbsh .hbpb-alb em{align-self:auto;padding:0;font-size:12px}}
-.hbsh .hbpb-alb>span{min-width:0}@media (min-width:1201px){.hbsh>.hbcd{position:sticky;top:0;align-self:flex-start}}`;
+.hbsh .hbpb-alb>span{min-width:0}
+@media (min-width:681px) and (max-width:1600px){.hbsh .hbcd-img+.hbcd-in .hbcd-top h4{flex-basis:100%}.hbsh .hbcd-img+.hbcd-in .hbcd-top small{flex:1}.hbsh .hbcd-dl dd.md{font-size:22px;line-height:1.9}.hbsh .hbcd-dl dd.md i{font-size:13px;margin-left:5px}}
+@media (min-width:1201px){.hbsh>.hbcd{position:sticky;top:0;align-self:flex-start}}`;
 function HbCaseEquip({items,onAdd,onEdit,onDelete,onZoom}){
   let C=u.default.createElement,[sel,setSel]=(0,u.useState)(null),L=items||[],v=L.find(x=>x.id===sel)||L[0]||null;
   let D=[["寬","widthCm"],["高","heightCm"],["深","depthCm"]],has=(x,k)=>x[k]!=null&&x[k]!=="";
