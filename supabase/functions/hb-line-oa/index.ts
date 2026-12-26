@@ -1,12 +1,15 @@
 // hb-line-oa：LINE 官方帳號 webhook（只聽、不回覆客人）
 // 客人在官方 LINE（一對一或有加官方帳號的案件群組）說「已匯款／轉帳／查收」→ 建立匯款回報 → 工作台通知中心＋手機推播 → 點開就是填好的收據草稿。
 // 案件群組（設計師輸入「綁定 案名」連結後）：客人傳的照片自動存進案件照片；回報問題（漏水、裂縫…）自動新增缺失。
+// 工班師傅一對一傳「綁定 123456」→ 綁定到工班排程（hb_crew），之後進場前一天自動提醒。
+// 沒見過的人一對一傳訊息 → 自動加進工地紀錄本「客戶詢問」待回覆（自己、已綁定的業主、師傅不算；匯款與綁定訊息走原本流程）。
+// 施工群組（師傅群組，無業主）在群組打「綁定工班 案名」→ 記到 hb_crew_groups，進場前一天在群組發明日工班總表；該群組不做業主相關整理。
 // 需要在 Supabase → Edge Functions → Secrets 設定（請自己貼，不要貼在對話裡）：
 //   HB_OA_CHANNEL_SECRET  LINE Developers → 官方帳號的 Messaging API Channel → Basic settings → Channel secret（必填）
 //   HB_OA_ACCESS_TOKEN    同一個 Channel → Messaging API → Channel access token（存照片、群組回覆、顯示群組名稱需要）
 // LINE Developers 的 Webhook URL 設為 https://rqndozhhvuimqjqtmeli.supabase.co/functions/v1/hb-line-oa 並開啟 Use webhook。
 import { isPaymentText, parseAmount, isDefectText, bindQuery, parseAppt } from './detect.mjs';
-const VERSION = '2026-10-13.1';
+const VERSION = '2026-12-27.1';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const SECRET = (Deno.env.get('HB_OA_CHANNEL_SECRET') || '').trim(), TOKEN = (Deno.env.get('HB_OA_ACCESS_TOKEN') || '').trim();
 const enc = new TextEncoder();
@@ -122,6 +125,16 @@ async function runScheduled() {
   return { ok: true, due: due.length, sent, failed, named };
 }
 
+// 一對一訊息 → 客戶詢問
+const LEAD_LABEL: Record<string, string> = { image: '〔傳了圖片〕', video: '〔傳了影片〕', audio: '〔傳了語音〕', file: '〔傳了檔案〕', location: '〔傳了位置〕', sticker: '〔傳了貼圖〕' };
+// deno-lint-ignore no-explicit-any
+async function leadIn(e: any, uid: string) {
+  const text = e.message?.type === 'text' ? String(e.message.text || '').trim() : LEAD_LABEL[e.message?.type] || '';
+  if (!text || isPaymentText(text) || bindQuery(text)) return;
+  try { log('lead', { r: await rpc('hb_lead_from_line', { p_event: String(e.webhookEventId), p_uid: uid, p_name: await chatName(e.source), p_text: text }) }); }
+  catch (err) { log('lead_failed', { code: String((err as Error)?.message).slice(0, 60) }); }
+}
+
 // deno-lint-ignore no-explicit-any
 async function handle(e: any) {
   const src = e?.source || {};
@@ -135,6 +148,24 @@ async function handle(e: any) {
   }
   const mt = e.message?.type;
   const sender = /^U[0-9a-f]{32}$/.test(src.userId || '') ? src.userId : null;
+  if (src.type === 'user' && sender) await leadIn(e, sender);
+  // 施工群組（師傅群組）：在群組打「綁定工班 案名」連結；連結後這個群組只收進場提醒，不做業主相關的照片／缺失／匯款／約定整理
+  if (src.type !== 'user') {
+    const gt = mt === 'text' ? String(e.message.text || '').trim() : '';
+    const gm = gt.match(/^(?:(?:綁定|绑定)\s*工班(?:群組|群组|群)?|工班(?:群組|群组|群)?\s*(?:綁定|绑定))[\s:：]*(.+)$/);
+    if (gm) {
+      try {
+        const b = await rpc('hb_crew_group_bind', { p_key: key, p_sender: sender, p_query: gm[1].trim(), p_name: await chatName(src) });
+        log('crew_group_bind', { ok: !!b?.ok, why: b?.why });
+        if (b?.ok) await reply(e.replyToken, '✅ 這個群組已設為「' + b.name + '」的施工群組。之後師傅進場前一天傍晚，會在這裡發出明天的進場時間、工項與地址。');
+        else if (b?.why === 'many') await reply(e.replyToken, '找到好幾個案件：' + (b.names || []).join('、') + '。請輸入完整案名，例如「綁定工班 ' + ((b.names || [])[0] || '') + '」。');
+        else if (b?.why === 'none') await reply(e.replyToken, '找不到「' + gm[1].trim() + '」這個案件，請確認工地紀錄本裡的案名。');
+      } catch (err) { log('crew_group_bind_failed', { code: String((err as Error)?.message).slice(0, 60) }); }
+      return;
+    }
+    try { if (await rpc('hb_crew_group_is', { p_key: key })) { log('crew_group_msg', { mt }); return; } }
+    catch (err) { log('crew_group_check_failed', { code: String((err as Error)?.message).slice(0, 60) }); }
+  }
   if (mt === 'image') {
     // 匯款截圖會併進匯款回報；同時存進案件照片
     try { await report({ p_event: String(e.webhookEventId), p_uid: key, p_name: null, p_text: '', p_kind: 'image', p_amount: null, p_sender: sender }); } catch (err) { log('pay_img_failed', { code: String((err as Error)?.message).slice(0, 60) }); }
@@ -143,6 +174,20 @@ async function handle(e: any) {
   }
   if (mt !== 'text') return;
   const text = String(e.message.text || '');
+  // 工班師傅一對一傳「綁定 123456」→ 綁定工班排程提醒
+  if (src.type === 'user' && sender) {
+    const cm = text.trim().match(/^(?:綁定|绑定)(?:碼|码)?[\s:：]*(\d{6})$/);
+    if (cm) {
+      try {
+        const b = await rpc('hb_crew_bind', { p_code: cm[1], p_uid: sender, p_name: await chatName(src) });
+        log('crew_bind', { ok: !!b?.ok });
+        await reply(e.replyToken, b?.ok
+          ? '✅ 綁定完成！' + b.name + ' 您好，之後赫柏空間設計排定的進場時間，會在前一天傍晚用這個帳號提醒您。'
+          : '綁定碼不正確或已過期，請向設計師索取新的綁定碼。');
+      } catch (err) { log('crew_bind_failed', { code: String((err as Error)?.message).slice(0, 60) }); }
+      return;
+    }
+  }
   const bq = bindQuery(text);
   if (bq && src.type !== 'user') {
     const b = await rpc('hb_line_bind', { p_key: key, p_sender: sender, p_query: bq, p_name: await chatName(src) });

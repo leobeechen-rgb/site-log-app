@@ -9235,8 +9235,8 @@ function HB_rpWho(rp){return rp.line_name||(/^U/.test(rp.line_user_id||"")?"LINE
 function HB_payOrd(n){n=String(n||"").replace(/\s/g,"").replace(/^工程/,"");if(/^(簽約款|簽約金|訂金)$/.test(n))return 1;let m=/^第?([壹一1貳二2叁參三3肆四4伍五5])期?款$/.exec(n);return m?Math.floor("壹一1貳二2叁三3肆四4伍五5".indexOf(m[1]==="參"?"叁":m[1])/3)+1:0}
 /* ---------- 客戶詢問（簽約前，2026-12-27）----------
    sitelog_leads：資料卡＋狀態＋下次聯絡日。公開「客戶資料表」填完、還沒建案件的會自動帶進來。 */
-var HB_LEAD_ST=["待回覆","已約丈量","已報價","已簽約","沒成交"],HB_LEAD_SRC=["LINE","電話","FB","IG","Google","官網","朋友介紹","其他"];
-var HB_leadOpen=x=>x.status!=="已簽約"&&x.status!=="沒成交";
+var HB_LEAD_ST=["待回覆","已約丈量","已報價","已簽約","沒成交","不是客戶"],HB_LEAD_SRC=["LINE","電話","FB","IG","Google","官網","朋友介紹","其他"];
+var HB_leadOpen=x=>!["已簽約","沒成交","不是客戶"].includes(x.status);
 async function HB_leadFetch(){
   let rs=await Promise.all([q.from("sitelog_leads").select("*").order("created_at",{ascending:!1}),
     q.from("sitelog_questionnaires").select("id,client_name,answers,project_id,created_at,submitted_at").eq("status","submitted").is("project_id",null)]);
@@ -9263,6 +9263,7 @@ var HB_LEAD_CSS=`.wb-modal:has(.hbld){width:min(760px,calc(100vw - 24px))}
 .hbld-r{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:8px 14px;align-items:start}
 .hbld-n b{font-size:16px;font-weight:500;margin-right:10px}.hbld-n a{color:#2E4A3C;font-size:15px;font-variant-numeric:tabular-nums}
 .hbld-n small{display:block;font-size:13px;color:#6A6056;line-height:1.6;overflow-wrap:anywhere}.hbld-n p{margin:4px 0 0;font-size:14px;line-height:1.6;color:#3C362F;white-space:pre-wrap;overflow-wrap:anywhere}
+.hbld-n p.msg{border-left:2px solid #CFC3AE;padding-left:8px}
 .hbld input,.hbld select,.hbld textarea{width:100%;box-sizing:border-box;min-height:40px;border:1px solid #CFC3AE;background:#FFFDF9;border-radius:4px;padding:4px 8px;font:inherit;font-size:14px;color:#2A2622}
 .hbld textarea{min-height:76px;padding:8px;line-height:1.6;resize:vertical}
 .hbld-a{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hbld-a input{width:148px}.hbld-a span{font-size:13px;color:#6A6056}.hbld-a span.late{color:#A33A2A;font-weight:500}.wb-modal .hbld-a .txt{margin-left:auto}
@@ -9280,7 +9281,7 @@ function HbLeadForm({row,busy,onSave,onCancel,onDelete}){
 }
 function HbLeadList({leads,today,onClose,say}){
   let C=u.default.createElement,[tab,setTab]=(0,u.useState)("open"),[edit,setEdit]=(0,u.useState)(""),[busy,setBusy]=(0,u.useState)(""),[err,setErr]=(0,u.useState)("");
-  let md=d=>(+d.slice(5,7))+"/"+(+d.slice(8,10)),is={open:HB_leadOpen,won:x=>x.status==="已簽約",lost:x=>x.status==="沒成交"},n=k=>leads.rows.filter(is[k]).length;
+  let md=d=>(+d.slice(5,7))+"/"+(+d.slice(8,10)),is={open:HB_leadOpen,won:x=>x.status==="已簽約",lost:x=>x.status==="沒成交"||x.status==="不是客戶"},n=k=>leads.rows.filter(is[k]).length;
   let L=leads.rows.filter(is[tab]).sort((a,b)=>(a.next_date||(a.status==="待回覆"?"0":"9999")).localeCompare(b.next_date||(b.status==="待回覆"?"0":"9999"))||String(b.created_at).localeCompare(String(a.created_at)));
   let run=async(key,f,ok)=>{setBusy(key);setErr("");try{let r=await f();if(r.error)throw r.error;await leads.reload();window.dispatchEvent(new CustomEvent("hb-crew-changed"));say(ok);return!0}catch(e){setErr("儲存失敗："+(e.message||e));return!1}finally{setBusy("")}};
   let upd=(x,p,ok)=>run(x.id,()=>q.from("sitelog_leads").update({...p,updated_at:new Date().toISOString()}).eq("id",x.id),ok);
@@ -9290,12 +9291,12 @@ function HbLeadList({leads,today,onClose,say}){
     C("div",{className:"hbld-top"},[["open","進行中"],["won","已簽約"],["lost","沒成交"]].map(([k,l])=>C("button",{key:k,type:"button",className:"tab","aria-pressed":tab===k,onClick:()=>{setTab(k);setEdit("")}},l+" "+n(k))),
       C("button",{type:"button",className:"solid add",onClick:()=>{setTab("open");setEdit("new")}},"＋ 新增客戶")),
     edit==="new"&&C(HbLeadForm,{key:"new",busy:busy==="new",onCancel:()=>setEdit(""),onSave:async o=>{if(await run("new",()=>q.from("sitelog_leads").insert(o),"已新增客戶"))setEdit("")}}),
-    !leads.ready?C("p",{className:"wbc-empty"},leads.error?"":"讀取中…"):!L.length?(edit==="new"?null:C("p",{className:"wbc-empty"},tab==="open"?"目前沒有進行中的詢問":"還沒有資料")):
+    !leads.ready?C("p",{className:"wbc-empty"},leads.error?"":"讀取中…"):!L.length?(edit==="new"?null:C("p",{className:"wbc-empty"},tab==="open"?"目前沒有進行中的詢問。客人傳訊息到官方 LINE 會自動出現在這裡。":"還沒有資料")):
     C("ul",null,L.map(x=>{let d=x.next_date?HB_wbDiff(x.next_date,today):null;return C("li",{key:x.id},edit===x.id?
       C(HbLeadForm,{row:x,busy:busy===x.id,onCancel:()=>setEdit(""),onSave:async o=>{if(await upd(x,o,"已儲存"))setEdit("")},onDelete:x.questionnaire_id?null:async()=>{if(window.confirm("確定刪除「"+x.name+"」的資料？")&&await run(x.id,()=>q.from("sitelog_leads").delete().eq("id",x.id),"已刪除"))setEdit("")}}):
       C("div",{className:"hbld-r"},
         C("div",{className:"hbld-n"},C("b",null,x.name),x.phone&&C("a",{href:"tel:"+x.phone.replace(/[^\d+]/g,"")},x.phone),
-          C("small",null,[x.created_at&&md(new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei"}).format(new Date(x.created_at)))+" 詢問",x.source,x.line_name&&"LINE "+x.line_name,x.site,x.budget&&"預算 "+x.budget].filter(Boolean).join("・")),x.note&&C("p",null,x.note)),
+          C("small",null,[x.created_at&&md(new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei"}).format(new Date(x.created_at)))+" 詢問",x.source,x.line_name&&x.line_name!==x.name&&"LINE "+x.line_name,x.site,x.budget&&"預算 "+x.budget].filter(Boolean).join("・")),x.last_message&&C("p",{className:"msg"},"LINE"+(x.last_message_at?" "+md(new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei"}).format(new Date(x.last_message_at))):"")+"：「"+x.last_message+"」"),x.note&&C("p",null,x.note)),
         C("select",{value:x.status,disabled:busy===x.id,"aria-label":x.name+" 狀態",onChange:e=>{let v=e.target.value;upd(x,HB_leadOpen({status:v})?{status:v}:{status:v,next_date:null},"「"+x.name+"」改為"+v)}},HB_LEAD_ST.map(s1=>C("option",{key:s1},s1))),
         C("div",{className:"hbld-a"},tab==="open"&&C(u.default.Fragment,null,
           C("button",{type:"button",disabled:busy===x.id,onClick:()=>remind(x,HB_wbAddDays(today,1))},"明天提醒"),
@@ -17498,7 +17499,7 @@ function HbNotifBell(){
       cfg?h('div',{className:'hbn-cfg'},
         h('p',{className:'hbn-note'},'只影響你自己的帳號，電腦與手機同步。'),
         h('div',{className:'hbn-cfgsec'},'業主更新'),pref('client_info','客戶資料／裝修需求更新'),pref('upload','上傳參考照片或檔案'),pref('comment','留言、回報缺失'),pref('confirm','圖面確認、簽署結果'),pref('payment','官方 LINE 客人回報已匯款'),
-        h('div',{className:'hbn-cfgsec'},'系統通知'),pref('booking','客戶預約'),pref('lead','新的客戶資料表'),
+        h('div',{className:'hbn-cfgsec'},'系統通知'),pref('booking','客戶預約'),pref('lead','新客人（官方 LINE、客戶資料表）'),
         h('div',{className:'hbn-cfgsec'},'手機'),pref('push','App 推播（關掉後仍會留在通知中心）'),
         h('button',{type:'button',className:'hbn-done',onClick:()=>setCfg(false)},'完成'))
       :h(u.default.Fragment,null,
@@ -18065,6 +18066,9 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
   const h=u.default.createElement,{all,today,ready,error,sync}=tk;
   const [editing,setEditing]=u.useState(null),[drawer,setDrawer]=u.useState(null),[cfList,setCfList]=u.useState(false),[cfOpen,setCfOpen]=u.useState(null),[full,setFull]=u.useState(''),[toast,setToast]=u.useState('');
   u.useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),3200);return()=>clearTimeout(t)},[toast]);
+  u.useEffect(()=>{const f=()=>{setLeadList(true);leads.reload()};window.addEventListener('hb-open-lead',f);
+    try{if(sessionStorage.getItem('hb_open_ld')){sessionStorage.removeItem('hb_open_ld');f()}}catch{}
+    return()=>window.removeEventListener('hb-open-lead',f)},[]);
   u.useEffect(()=>{const f=e=>{const id=e.detail&&e.detail.id;if(id)setCfOpen({id,n:Date.now()})};window.addEventListener('hb-open-confirm',f);
     try{const id=sessionStorage.getItem('hb_open_cf');if(id){sessionStorage.removeItem('hb_open_cf');setCfOpen({id,n:Date.now()})}}catch{}
     return()=>window.removeEventListener('hb-open-confirm',f)},[]);
@@ -19100,6 +19104,7 @@ function Gy(){let[l,t]=(0,u.useState)(!0),[e,n]=(0,u.useState)(!1),[a,i]=(0,u.us
   window.HB_projOps={update:S,remove:M,notify:g};
   window.HB_nav=t=>{t=t||{};
     if(t.pr){try{sessionStorage.setItem("hb_open_pr",t.pr)}catch{}if(o==="receipts")window.dispatchEvent(new CustomEvent("hb-open-pr",{detail:{id:t.pr}}));else f("receipts");return!0}
+    if(t.ld){if(o==="home")window.dispatchEvent(new CustomEvent("hb-open-lead"));else{try{sessionStorage.setItem("hb_open_ld","1")}catch{}f("home")}return!0}
     if(t.cf){if(o==="home")window.dispatchEvent(new CustomEvent("hb-open-confirm",{detail:{id:t.cf}}));else{try{sessionStorage.setItem("hb_open_cf",t.cf)}catch{}f("home")}return!0}
     if(t.tab&&t.project){if(!a.some(x=>x.id===t.project)){g("找不到這個案件，或你沒有這個案件的權限");return!1}
       r(t.project);hbSetOpenTab(TABS.includes(t.tab)?t.tab:"overview");hbSetNavN(x=>x+1);f("detail");return!0}
