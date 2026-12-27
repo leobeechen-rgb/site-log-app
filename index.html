@@ -4406,6 +4406,11 @@ function HB_isNative(){return!!HB_nativeHandler("herfulsinsPush")}
 window.__hbNativePushToken=async function(tk){if(!tk||!/^[0-9a-f]{32,200}$/.test(tk))return;try{localStorage.setItem("hb_push_token",tk)}catch{}
   try{let{error}=await q.rpc("hb_register_device",{p_token:tk,p_platform:"ios"});if(error)console.warn("push register",error.message)}catch{}};
 async function HB_nativePushRegister(){let h=HB_nativeHandler("herfulsinsPush");if(!h)return;try{h.postMessage("register")}catch{}}
+/* 桌面小工具（只在 iOS App 內）：管理端登入後把這支手機專用的金鑰交給 App；登出時作廢 */
+async function HB_widgetLink(){let h=HB_nativeHandler("herfulsinsWidget");if(!h)return;let tk="";try{tk=localStorage.getItem("hb_widget_token")||""}catch{}
+  try{if(!tk){let{data,error}=await q.rpc("hb_widget_token");if(error||!data)return;tk=data;try{localStorage.setItem("hb_widget_token",tk)}catch{}}h.postMessage({type:"token",token:tk})}catch{}}
+async function HB_widgetUnlink(){let h=HB_nativeHandler("herfulsinsWidget");if(!h)return;let tk="";try{tk=localStorage.getItem("hb_widget_token")||"";localStorage.removeItem("hb_widget_token")}catch{}
+  try{h.postMessage({type:"clear"});if(tk)await q.rpc("hb_widget_revoke",{p_token:tk})}catch{}}
 async function HB_nativePushUnregister(){
   if(!HB_isNative())return;let tk="";try{tk=localStorage.getItem("hb_push_token")||""}catch{}
   if(tk){try{await q.rpc("hb_unregister_device",{p_token:tk})}catch{}try{localStorage.removeItem("hb_push_token")}catch{}}
@@ -4435,7 +4440,7 @@ if(HB_nativeHandler("herfulsinsCamera")){document.addEventListener("click",async
 },!0)}
 function HB_clearOwner(){try{localStorage.removeItem("hb_owner_token"),localStorage.removeItem("sitelog_owner_project_id")}catch{}}
 function HB_clearStaffFlags(){try{localStorage.removeItem("sitelog_admin_unlocked"),localStorage.removeItem("sitelog_admin_username"),localStorage.removeItem("hb_staff_session")}catch{}}
-async function HB_staffLogout(){await HB_nativePushUnregister();try{await q.auth.signOut()}catch{}HB_clearStaffFlags();window.location.reload()}
+async function HB_staffLogout(){await HB_nativePushUnregister();await HB_widgetUnlink();try{await q.auth.signOut()}catch{}HB_clearStaffFlags();window.location.reload()}
 async function HB_ownerLogout(){await HB_nativePushUnregister();try{await HB_ownerApi("/logout")}catch{}HB_clearOwner()}
 var Qy="https://rqndozhhvuimqjqtmeli.supabase.co",Xy="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJxbmRvemhodnVpbXFqcXRtZWxpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM5Njc1ODIsImV4cCI6MjA5OTU0MzU4Mn0.meaGT1veRt9acHCl4Dcrpk9jxjNzrkFKWfs_96C6qLw",q=window.supabase.createClient(Qy,Xy,{global:{fetch:HB_authFetch}});var HB_SCHEDULE_ICS_URL="";/* 行事曆訂閱網址含私密金鑰，只在管理端登入後向伺服器取得，不寫在程式碼裡 */
 async function HB_loadIcsUrl(reset){try{let{data,error}=await q.rpc("hb_calendar_feed_token",{p_reset:!!reset});if(!error&&data)HB_SCHEDULE_ICS_URL="https://rqndozhhvuimqjqtmeli.supabase.co/functions/v1/schedule-ics-feed?t="+data;else if(reset)throw error||Error("no")}catch(e){if(reset)throw e}return HB_SCHEDULE_ICS_URL}async function qe(l,t,e,n){let{error:a}=await q.storage.from(l).upload(t,e,{contentType:n,upsert:!0});if(a)throw a;let{data:i}=q.storage.from(l).getPublicUrl(t);return i.publicUrl}async function Ue(l,t){try{await q.storage.from(l).remove([t])}catch{}}
@@ -20114,7 +20119,7 @@ function SSOEntry(){
       else{let r=await HB_ownerApi("/verify");if(r.status===401||(r.ok&&r.data.projectId!==localStorage.getItem("sitelog_owner_project_id"))){HB_clearOwner();alive&&setOwnerPid(null)}}
     }}catch{}
   })();return()=>{alive=!1}},[]);
-  (0,u.useEffect)(()=>{if(staffOn||ownerPid){let t=setTimeout(()=>{HB_nativePushRegister();if(staffOn)HB_loadIcsUrl()},1500);return()=>clearTimeout(t)}},[staffOn,ownerPid]);
+  (0,u.useEffect)(()=>{if(staffOn||ownerPid){let t=setTimeout(()=>{HB_nativePushRegister();if(staffOn){HB_loadIcsUrl();HB_widgetLink()}},1500);return()=>clearTimeout(t)}},[staffOn,ownerPid]);
   if(staffOn)return u.default.createElement(u.default.Fragment,null,u.default.createElement(Gy,null),u.default.createElement(HbLineMsgToast,null),u.default.createElement(HbOwnerPreviewHost,null));
   if(ownerPid)return u.default.createElement(u.default.Fragment,null,u.default.createElement(Fy,{projectId:ownerPid,onLogout:async()=>{await HB_ownerLogout();setOwnerPid(null)}}),u.default.createElement(HbLineLinkBar,{key:ownerPid,projectId:ownerPid}));
   return u.default.createElement(SSOForm,{
