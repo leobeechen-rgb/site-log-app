@@ -13376,6 +13376,151 @@ function HbDocsHub({onBack:onBack,notify:notify,projects:projects}){
     C("div",{key:tab,className:"hb-docsBody"},body));
 }
 
+/* ===== 公司資料庫 → 收支帳（2026-12-28）=====
+   收入：sitelog_receipts 已收的期別（自動）；支出：sitelog_vendor_receipts 廠商領據（自動）＋ sitelog_expenses 手動記的
+   發票照片放私有 bucket hb-ledger，只有公司帳號看得到 */
+var HB_LED_CATS=["材料","五金耗材","工資","運費","油錢停車","房租水電","軟體訂閱","餐飲交際","稅費","其他"];
+/* 同一案件、同一期別開過兩份收據時只算最新的一份，舊的標「重複」不計入 */
+function HB_ledIncome(receipts,projects){
+  let ns=v=>String(v||"").replace(/\s/g,""),out=[],seen={};
+  let L=(receipts||[]).slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  for(let b of L){
+    let p=(projects||[]).find(x=>x.id===b.project_id)||(!b.project_id&&ns(b.site_address)&&(projects||[]).find(x=>ns(x.address)===ns(b.site_address)))||null;
+    let who=p?p.id:"?"+ns(b.site_address||b.client_name),mine=[];
+    (b.periods||[]).forEach((x,i)=>{
+      if(!x||x.paid===false)return;let amt=HB_num(x.amount);if(!(amt>0))return;
+      let nm=ns(x.name),design=x.kind==="design"||/^設計費/.test(nm),od=design?0:HB_payOrd(nm),key=who+"|"+(design?"D":"")+(od||nm);
+      let dup=!!nm&&!!seen[key];mine.push(key);
+      out.push({id:"r"+b.id+"-"+i,type:"in",src:"收據",date:x.date||b.receipt_date||HB_ledDay(b.created_at),amount:amt,label:x.name||"收款",projectId:p?p.id:"",caseName:p?p.name:(b.site_address||b.client_name||"未連結案件"),dup})});
+    mine.forEach(k=>{seen[k]=1});
+  }
+  return out;
+}
+function HB_ledDay(v){let d=v?new Date(v):new Date();return new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei"}).format(d)}
+function HB_ledRows(receipts,vendors,expenses,projects){
+  let pn=id=>{let p=(projects||[]).find(x=>x.id===id);return p?p.name:""};
+  return HB_ledIncome(receipts,projects).concat(
+    (vendors||[]).filter(v=>HB_num(v.amount)>0).map(v=>({id:"v"+v.id,type:"out",src:"廠商領據",date:v.receipt_date||HB_ledDay(v.created_at),noDate:!v.receipt_date,amount:HB_num(v.amount),label:v.vendor_name||"廠商",cat:"廠商領據",projectId:pn(v.project_id)?v.project_id:"",caseName:pn(v.project_id)||v.site_location||"未連結案件"})),
+    (expenses||[]).map(x=>({id:"e"+x.id,type:"out",src:"手動",date:x.spent_on,amount:HB_num(x.amount),label:x.note||x.category,cat:x.category,projectId:pn(x.project_id)?x.project_id:"",caseName:pn(x.project_id)||x.project_name||"公司開銷",company:!x.project_id&&!x.project_name,photo:x.photo_path,row:x}))
+  ).filter(r=>!/^示範案件/.test(r.caseName)).sort((a,b)=>b.date.localeCompare(a.date)||b.amount-a.amount);
+}
+function HB_ledSum(rows){let i=0,o=0;rows.forEach(r=>{if(r.dup)return;r.type==="in"?i+=r.amount:o+=r.amount});return{in:i,out:o,net:i-o}}
+var HB_LED_CSS=`
+.hb-led{max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 120px;color:#2A2622}
+.hb-led button{font:inherit;color:inherit;cursor:pointer}
+.hb-led-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 16px}
+.hb-led-bar .tab{min-height:44px;padding:0 16px;border:1px solid transparent;background:none;color:#5F564C;border-radius:4px;font-size:16px}
+.hb-led-bar .tab[aria-pressed=true]{border-color:#CFC3AE;background:#FFFDF9;color:#2A2622;font-weight:500}
+.hb-led .go{min-height:44px;padding:0 18px;border:1px solid #2E4A3C;background:#2E4A3C;color:#FBF8F2;border-radius:4px;font-size:16px;margin-left:auto}
+.hb-led-mon{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px}
+.hb-led-mon button{width:44px;height:44px;border:0;background:none;font-size:22px;color:#2E4A3C}.hb-led-mon button:disabled{opacity:.25}
+.hb-led-mon b{min-width:130px;text-align:center;font-size:19px;font-weight:500}
+.hb-led-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.hb-led-sum div{border-top:2px solid #2E4A3C;padding-top:8px;min-width:0}.hb-led-sum span{display:block;font-size:14px;color:#5F564C}
+.hb-led-sum b{display:block;font-size:clamp(18px,5vw,26px);font-weight:500;font-variant-numeric:tabular-nums}.hb-led .neg{color:#A33A2A}
+.hb-led-list{list-style:none;margin:0;padding:0;border-bottom:1px solid #E4DACA}
+.hb-led-list li{border-top:1px solid #E4DACA}
+.hb-led-row{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;min-height:60px;padding:9px 0;border:0;background:none;text-align:left}
+.hb-led-row .d{font-size:14px;color:#6A6056;font-variant-numeric:tabular-nums}
+.hb-led-row .t b{display:block;font-size:16px;font-weight:500;overflow-wrap:anywhere;line-height:1.45}.hb-led-row .t small{font-size:13px;color:#6A6056;line-height:1.5}
+.hb-led-row .m{font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}.hb-led-row .m.in{color:#2E4A3C}.hb-led-row .m.out{color:#A33A2A}
+.hb-led-row.dup .m{text-decoration:line-through;color:#8A8076}
+.hb-led-case{display:block;width:100%;padding:13px 0;border:0;background:none;text-align:left}.hb-led-case>b{font-size:17px;font-weight:500}
+.hb-led-case div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px;font-variant-numeric:tabular-nums;font-size:15px}.hb-led-case small{display:block;font-size:13px;color:#6A6056}
+.hb-led-tip{font-size:14px;line-height:1.7;color:#5F564C;margin:12px 0}.hb-led-tip.w{border-left:3px solid #A33A2A;padding-left:10px}
+.hb-led .txt{min-height:44px;border:0;background:none;color:#2E4A3C;text-decoration:underline;text-underline-offset:4px;font-size:15px;padding:0}
+.hb-led-f{background:#FBF8F2;width:100%;max-width:520px;border-radius:8px;padding:20px;box-sizing:border-box;color:#2A2622;max-height:100%;overflow:auto}
+.hb-led-f h2{font-size:20px;font-weight:500;margin:0 0 14px}
+.hb-led-f label,.hb-led-f .lb{display:block;font-size:14px;color:#5F564C;margin-bottom:14px}
+.hb-led-f input,.hb-led-f select{display:block;width:100%;box-sizing:border-box;min-height:46px;margin-top:4px;padding:6px 10px;border:1px solid #CFC3AE;border-radius:4px;background:#FFFDF9;font:inherit;font-size:16px;color:#2A2622}
+.hb-led-f input.amt{font-size:26px;min-height:58px;font-variant-numeric:tabular-nums}.hb-led-f input[type=file]{display:none}
+.hb-led-f .cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.hb-led-f button{font:inherit;min-height:44px;border:1px solid #CFC3AE;background:#FFFDF9;color:#2A2622;border-radius:4px;padding:0 14px;font-size:15px;cursor:pointer}
+.hb-led-f button[aria-pressed=true],.hb-led-f button.solid{background:#2E4A3C;border-color:#2E4A3C;color:#FBF8F2}.hb-led-f button:disabled{opacity:.5}
+.hb-led-f .act{display:flex;gap:10px;margin-top:6px}.hb-led-f .act .solid{flex:1}.hb-led-f .del{color:#A33A2A;border-color:transparent;background:none}
+.hb-led-f img{display:block;max-width:100%;max-height:240px;margin-top:8px;border-radius:4px}.hb-led-f .err{color:#A33A2A;font-size:15px;margin:0 0 10px}
+@media(max-width:680px){.hb-led-bar .tab{padding:0 12px}.hb-led-sum{gap:8px}}
+`;
+function HbLedgerForm({row,projects,onClose,onDone}){
+  let C=u.default.createElement,r=row.row||{};
+  let[v,setV]=(0,u.useState)(()=>({amount:r.amount?String(HB_num(r.amount)):"",category:r.category||"",project_id:r.project_id||row.projectId||"",spent_on:r.spent_on||HB_ledDay(),note:r.note||""}));
+  let[blob,setBlob]=(0,u.useState)(null),[prev,setPrev]=(0,u.useState)(""),[drop,setDrop]=(0,u.useState)(false),[busy,setBusy]=(0,u.useState)(false),[err,setErr]=(0,u.useState)(""),fr=(0,u.useRef)(null);
+  let set=(k,x)=>setV(o=>({...o,[k]:x}));
+  (0,u.useEffect)(()=>{if(r.photo_path)q.storage.from("hb-ledger").createSignedUrl(r.photo_path,3600).then(x=>{if(x.data)setPrev(p=>p||x.data.signedUrl)})},[]);
+  let pick=async e=>{let f=e.target.files[0];e.target.value="";if(!f)return;setErr("");
+    try{let b=await HB_optimizeBlob(f,{maxEdge:1800,quality:.8});if(b.type!=="image/jpeg")b=await Ru(f);setBlob(b);setDrop(false);setPrev(URL.createObjectURL(b))}catch(x){setErr("這張照片讀不到，請換一張")}};
+  let save=async e=>{e.preventDefault();let amt=Math.round(HB_num(v.amount));
+    if(!(amt>0)){setErr("請填金額");return}if(!v.category){setErr("請選類別");return}if(!v.spent_on){setErr("請選日期");return}
+    setBusy(true);setErr("");let up="";
+    try{
+      if(blob){up=v.spent_on.slice(0,7)+"/"+Be()+".jpg";let w=await q.storage.from("hb-ledger").upload(up,blob,{contentType:"image/jpeg"});if(w.error){up="";throw w.error}}
+      let p=(projects||[]).find(x=>x.id===v.project_id),o={amount:amt,category:v.category,project_id:p?p.id:null,project_name:p?p.name:null,spent_on:v.spent_on,note:v.note.trim()||null,photo_path:up||(drop?null:r.photo_path||null),updated_at:new Date().toISOString()};
+      let w=r.id?await q.from("sitelog_expenses").update(o).eq("id",r.id).select("id"):await q.from("sitelog_expenses").insert(o).select("id");
+      if(w.error)throw w.error;if(!(w.data||[]).length)throw new Error("沒有寫入，請重新登入後再試");
+      if(r.photo_path&&(up||drop))q.storage.from("hb-ledger").remove([r.photo_path]).catch(()=>{});
+      onDone(r.id?"已更新":"已記一筆 "+v.category+" "+HB_money(amt),v.spent_on.slice(0,7));
+    }catch(x){if(up)q.storage.from("hb-ledger").remove([up]).catch(()=>{});setErr("儲存失敗："+(x.message||x));setBusy(false)}};
+  let del=async()=>{if(!window.confirm("確定刪除這筆 "+HB_money(HB_num(r.amount))+" 元的支出？"))return;setBusy(true);
+    let w=await q.from("sitelog_expenses").delete().eq("id",r.id);if(w.error){setErr("刪除失敗："+w.error.message);setBusy(false);return}
+    if(r.photo_path)q.storage.from("hb-ledger").remove([r.photo_path]).catch(()=>{});onDone("已刪除")};
+  return HB_modal("div",{role:"dialog","aria-modal":"true","aria-label":r.id?"編輯支出":"記一筆支出",style:{position:"fixed",inset:0,background:"rgba(30,26,22,.45)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}},
+    C("form",{className:"hb-led-f",onSubmit:save,noValidate:true},
+      C("h2",null,r.id?"編輯支出":"記一筆支出"),
+      C("label",null,"金額",C("input",{className:"amt",inputMode:"numeric",autoFocus:!r.id,value:v.amount,placeholder:"0",onChange:e=>set("amount",e.target.value.replace(/[^\d,.]/g,""))})),
+      C("div",{className:"lb",role:"group","aria-label":"類別"},"類別",C("div",{className:"cats"},[...new Set([...HB_LED_CATS,v.category].filter(Boolean))].map(c=>C("button",{key:c,type:"button","aria-pressed":v.category===c,onClick:()=>set("category",c)},c)))),
+      C("label",null,"案件",C("select",{value:v.project_id,onChange:e=>set("project_id",e.target.value)},C("option",{value:""},"公司開銷（不屬於案件）"),projects.map(p=>C("option",{key:p.id,value:p.id},p.name)))),
+      C("label",null,"日期",C("input",{type:"date",value:v.spent_on,onChange:e=>set("spent_on",e.target.value)})),
+      C("label",null,"備註（可不填）",C("input",{value:v.note,maxLength:200,placeholder:"例：木心板 10 片",onChange:e=>set("note",e.target.value)})),
+      C("div",{className:"lb"},"發票或單據（可不附）",C("div",{className:"cats"},C("button",{type:"button",onClick:()=>fr.current.click()},prev&&!drop?"換一張":"拍照／選照片"),prev&&!drop?C("button",{type:"button",onClick:()=>{setBlob(null);setPrev("");setDrop(true)}},"移除照片"):null),
+        C("input",{ref:fr,type:"file",accept:"image/*",onChange:pick}),prev&&!drop?C("img",{src:prev,alt:"單據照片"}):null),
+      err?C("p",{className:"err",role:"alert"},err):null,
+      C("div",{className:"act"},C("button",{type:"button",onClick:onClose,disabled:busy},"取消"),r.id?C("button",{type:"button",className:"del",onClick:del,disabled:busy},"刪除"):null,C("button",{type:"submit",className:"solid",disabled:busy},busy?"儲存中…":"儲存"))));
+}
+function HbLedgerHub({onBack,notify,projects}){
+  let C=u.default.createElement,[d,setD]=(0,u.useState)(null),[err,setErr]=(0,u.useState)(""),[tab,setTab]=(0,u.useState)("month"),[mon,setMon]=(0,u.useState)(()=>HB_ledDay().slice(0,7)),[pick,setPick]=(0,u.useState)(""),[form,setForm]=(0,u.useState)(null),[busy,setBusy]=(0,u.useState)(false);
+  let load=async()=>{setErr("");
+    try{let rs=await Promise.all([q.from("sitelog_receipts").select("id,client_name,site_address,receipt_date,periods,project_id,created_at"),q.from("sitelog_vendor_receipts").select("id,vendor_name,site_location,amount,receipt_date,project_id,created_at"),q.from("sitelog_expenses").select("*").order("spent_on",{ascending:!1})]);
+      let bad=rs.find(r=>r.error);if(bad)throw bad.error;setD(rs.map(r=>r.data||[]))}catch(e){setErr("帳目讀不到："+(e.message||e))}};
+  (0,u.useEffect)(()=>{load()},[]);
+  let projs=(projects||[]).filter(p=>!/^示範案件/.test(p.name||""));
+  let rows=(0,u.useMemo)(()=>d?HB_ledRows(d[0],d[1],d[2],projects):[],[d,projects]);
+  let now=HB_ledDay().slice(0,7),mv=n=>{let[y,m]=mon.split("-").map(Number),t=new Date(Date.UTC(y,m-1+n,1));setMon(t.toISOString().slice(0,7))};
+  let money=n=>(n<0?"−":"")+HB_money(Math.abs(n)),md=x=>(+x.slice(5,7))+"/"+(+x.slice(8,10));
+  let Sum=s=>C("div",{className:"hb-led-sum"},C("div",null,C("span",null,"收入"),C("b",null,money(s.in))),C("div",null,C("span",null,"支出"),C("b",null,money(s.out))),C("div",null,C("span",null,"結餘"),C("b",{className:s.net<0?"neg":""},money(s.net))));
+  let List=(L,yr)=>C("ul",{className:"hb-led-list"},L.map(r=>C("li",{key:r.id},C(r.row?"button":"div",{className:"hb-led-row"+(r.dup?" dup":""),...(r.row?{type:"button",onClick:()=>setForm(r)}:{})},
+    C("span",{className:"d"},yr?C(u.default.Fragment,null,r.date.slice(0,4),C("br",null),md(r.date)):md(r.date)),
+    C("span",{className:"t"},C("b",null,r.label),C("small",null,[!yr&&r.caseName,r.row?(r.cat!==r.label&&r.cat):r.src,r.photo&&"有單據",r.noDate&&"領據沒填日期",r.dup&&"重複開立，沒有算進去"].filter(Boolean).join("・"))),
+    C("span",{className:"m "+r.type},(r.type==="in"?"+":"−")+HB_money(r.amount))))));
+  let cases=(0,u.useMemo)(()=>{let m=new Map();rows.forEach(r=>{let k=r.company?"公司開銷":r.projectId||"?"+r.caseName;if(!m.has(k))m.set(k,{key:k,name:r.caseName,company:r.company,rows:[]});m.get(k).rows.push(r)});
+    return[...m.values()].map(x=>({...x,s:HB_ledSum(x.rows)})).sort((a,b)=>(a.company?1:0)-(b.company?1:0)||b.rows[0].date.localeCompare(a.rows[0].date))},[rows]);
+  let cur=pick?cases.find(x=>x.key===pick):null,mr=rows.filter(r=>r.date.slice(0,7)===mon),dupN=rows.filter(r=>r.dup).length;
+  let out=async()=>{setBusy(true);try{await window.HB_loadLib("XLSX");let X=window.XLSX,wb=X.utils.book_new();
+      let add=(n,a,w)=>{let ws=X.utils.aoa_to_sheet(a);ws["!cols"]=w.map(c=>({wch:c}));X.utils.book_append_sheet(wb,ws,n)};
+      let ok=rows.filter(r=>!r.dup),ms=[...new Set(ok.map(r=>r.date.slice(0,7)))].sort();
+      add("明細",[["日期","收支","案件","類別","項目","金額","來源"]].concat(ok.slice().reverse().map(r=>[r.date,r.type==="in"?"收入":"支出",r.caseName,r.type==="in"?"收款":r.cat,r.label,r.amount,r.src])),[12,8,22,12,28,12,10]);
+      add("每月",[["月份","收入","支出","結餘"]].concat(ms.map(m=>{let s=HB_ledSum(ok.filter(r=>r.date.slice(0,7)===m));return[m,s.in,s.out,s.net]})),[10,14,14,14]);
+      add("每案",[["案件","已收","已支出","剩餘"]].concat(cases.map(c=>[c.name,c.s.in,c.s.out,c.s.net])),[24,14,14,14]);
+      HB_downloadBlob(new Blob([X.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"赫柏空間_收支帳_"+HB_ledDay()+".xlsx")}
+    catch(e){notify("匯出失敗，請確認網路後再試")}setBusy(false)};
+  return C("div",{className:"hb-archive hb-dossier",style:{minHeight:"100dvh",fontFamily:"'Noto Sans TC', sans-serif",color:s.ink}},C("style",null,HB_LED_CSS),
+    C("div",{style:{maxWidth:860,margin:"0 auto",padding:"0 clamp(16px,4vw,40px)"}},C("button",{onClick:onBack,className:"hb-arcBack"},C(E,{name:"arrow-left",size:15}),C("span",null,"返回公司資料庫")),
+      C("header",{className:"hb-dosHead"},C("div",{className:"hb-dosLabel"},"Livre de Comptes"),C("h1",{className:"hb-dosTitle"},"收支帳"))),
+    C("div",{className:"hb-led"},
+      C("div",{className:"hb-led-bar"},[["month","每月"],["case","每案"]].map(([k,l])=>C("button",{key:k,type:"button",className:"tab","aria-pressed":tab===k,onClick:()=>{setTab(k);setPick("")}},l)),C("button",{type:"button",className:"go",onClick:()=>setForm({projectId:cur&&!cur.company&&cur.key[0]!=="?"?cur.key:""})},"＋ 記一筆")),
+      err?C("p",{className:"hb-led-tip w",role:"alert"},err," ",C("button",{type:"button",className:"txt",onClick:load},"再試一次")):null,
+      !d?(err?null:C("p",{className:"hb-led-tip"},"讀取中…")):
+      tab==="month"?C(u.default.Fragment,null,
+        C("div",{className:"hb-led-mon"},C("button",{type:"button","aria-label":"上個月",onClick:()=>mv(-1)},"‹"),C("b",{"aria-live":"polite"},mon.slice(0,4)+" 年 "+(+mon.slice(5))+" 月"),C("button",{type:"button","aria-label":"下個月",disabled:mon>=now&&!rows.some(r=>r.date.slice(0,7)>mon),onClick:()=>mv(1)},"›")),
+        Sum(HB_ledSum(mr)),mr.length?List(mr):C("p",{className:"hb-led-tip"},"這個月還沒有收支紀錄。")):
+      cur?C(u.default.Fragment,null,C("button",{type:"button",className:"txt",onClick:()=>setPick("")},"‹ 全部案件"),C("h2",{style:{fontSize:21,fontWeight:500,margin:"4px 0 14px"}},cur.name),Sum(cur.s),List(cur.rows,true)):
+      cases.length?C("ul",{className:"hb-led-list"},cases.map(c=>C("li",{key:c.key},C("button",{type:"button",className:"hb-led-case",onClick:()=>setPick(c.key)},C("b",null,c.name),C("div",null,C("span",null,C("small",null,"已收"),money(c.s.in)),C("span",null,C("small",null,"已支出"),money(c.s.out)),C("span",{className:c.s.net<0?"neg":""},C("small",null,"剩餘"),money(c.s.net))))))):C("p",{className:"hb-led-tip"},"還沒有收支紀錄。"),
+      d?C(u.default.Fragment,null,
+        dupN?C("p",{className:"hb-led-tip w"},"有 "+dupN+" 筆收據的案件和期別重複，只算最新的一份，其他畫線不計入。"):null,
+        C("p",{className:"hb-led-tip"},"收據和廠商領據會自動帶入。有開領據的，不用再記一次。"),
+        rows.length?C("button",{type:"button",className:"txt",disabled:busy,onClick:out},busy?"匯出中…":"匯出 Excel"):null):null),
+    form?C(HbLedgerForm,{key:form.id||"new",row:form,projects:projs,onClose:()=>setForm(null),onDone:(m,mo)=>{setForm(null);notify(m);if(mo&&tab==="month")setMon(mo);load()}}):null);
+}
+
 /* ===== 公司資料庫 → 材料庫存（工地剩料／常備材料）=====
    資料表：sitelog_inventory_items、sitelog_inventory_logs；進出庫走 RPC sitelog_inventory_move（同時記紀錄＋改數量）
    照片：R2 sitelog-photos/inventory/ */
@@ -13742,7 +13887,7 @@ var HB_INV_CSS=`
 }
 `;
 
-function HbCompanyHub({onBack:l,onContracts:t,onQuotes:e,onReceipts:rc,onVendorReceipts:vr,onQuickQuote:qq,onGoHome:hbGoHome,onVendorQuotes:vq,onProposal:pg,onMarketingPhotos:mp,onBookings:bk,onOpenBooking:ob,onDrawings:dw,onAttendance:atd,onPriceBook:pb,onSurvey:sv,onChangeOrders:co,onPdfRotate:pr,onDocs:docs,onInventory:inv}){
+function HbCompanyHub({onBack:l,onContracts:t,onQuotes:e,onReceipts:rc,onVendorReceipts:vr,onQuickQuote:qq,onGoHome:hbGoHome,onVendorQuotes:vq,onProposal:pg,onMarketingPhotos:mp,onBookings:bk,onOpenBooking:ob,onDrawings:dw,onAttendance:atd,onPriceBook:pb,onSurvey:sv,onChangeOrders:co,onPdfRotate:pr,onDocs:docs,onInventory:inv,onLedger:led}){
   /* 這一頁也要滿版：暫時解除外層容器的寬度限制與底色 */
   (0,u.useEffect)(()=>{
     let els=[document.getElementById("root")].concat(Array.prototype.slice.call(document.querySelectorAll(".hb-shell"))).filter(Boolean);
@@ -13787,6 +13932,7 @@ function HbCompanyHub({onBack:l,onContracts:t,onQuotes:e,onReceipts:rc,onVendorR
       u.default.createElement("span",{className:"hb-dbSecCount"},"06 SERVICES")),
     u.default.createElement("div",{className:"hb-landgrid",style:{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:20,gridAutoRows:"210px",alignContent:"start"}},
       /* 文件系統已移到首頁「估價與單據」 */
+      u.default.createElement(HbCompanyGridCard,{icon:"receipt",title:"收支帳",desc:"每月收支與每案剩餘。收據、廠商領據自動帶入，其他支出記一筆就好",onClick:led}),
       u.default.createElement(HbCompanyGridCard,{icon:"package",title:"材料庫存",desc:"工地剩料與常備材料的數量、位置與進出紀錄，低於安全量提醒，一鍵整理叫料清單",onClick:inv}),
       u.default.createElement(HbCompanyGridCard,{icon:"bookmark",title:"常用工項單價庫",desc:"常用工項的售價與廠商成本，報價時打字即時建議、一鍵帶入，並記錄價格歷史與漲價提醒",onClick:pb}),
       u.default.createElement(HbCompanyGridCard,{icon:"refresh",title:"圖面轉正",desc:"CAD 匯出的 PDF 方向不對時丟進來，自動判斷角度轉回正的，可多檔批次。只改旋轉屬性，線條尺寸不動",onClick:pr}),
@@ -13832,6 +13978,7 @@ var HB_ENTRY_META={
   "施工圖":{cat:"DESSINS",catCn:"施工圖",fr:"Dessins d’Exécution",go:"DESSINER",goCn:"繪製",img:HB_MAT.agenda},
   "預約管理":{cat:"AGENDA",catCn:"行事曆",fr:"Gestion de l’Agenda",go:"GÉRER",goCn:"管理",img:HB_MAT.agenda},
   "提案簡報":{cat:"PRÉSENTATION",catCn:"簡報",fr:"Présentation de Projet",go:"CRÉER",goCn:"製作",img:HB_MAT.lookbook},
+  "收支帳":{cat:"COMPTES",catCn:"帳目",fr:"Livre de Comptes",go:"OUVRIR",goCn:"開啟"},
   "公司合約":{cat:"CONTRATS",catCn:"合約",fr:"Contrats de la Maison",go:"RÉDIGER",goCn:"擬定"},
   "追加減帳單":{cat:"AVENANTS",catCn:"追加減",fr:"Avenants au Contrat",go:"OUVRIR",goCn:"開啟"},
   "工程收據":{cat:"REÇUS",catCn:"收據",fr:"Reçus de Chantier",go:"ÉMETTRE",goCn:"開立"},
@@ -19149,7 +19296,7 @@ function Gy(){let[l,t]=(0,u.useState)(!0),[e,n]=(0,u.useState)(!1),[a,i]=(0,u.us
         }
         .fade-in { animation: hbFadeIn .2s var(--hb-ease-out) both; }
         @media (prefers-reduced-motion: reduce){ .fade-in { animation-name: hbFadeInSoft; } }
-      `),u.default.createElement("div",{key:o,className:"hb-pagein",style:{height:"100%",overflowY:o==="landing"?"hidden":"auto",WebkitOverflowScrolling:"touch",paddingBottom:o==="landing"?0:92}},l?u.default.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"center",height:"100dvh"}},u.default.createElement(E,{name:"loader",className:"animate-spin",size:28,color:s.ocean})):o==="landing"?u.default.createElement(HbLanding,{onToday:()=>f("home"),onCase:()=>f("home"),onCompany:()=>f("companyHub"),onManageStaff:()=>f("staff"),onQuickQuote:()=>f("estimateHub"),onProposal:()=>HB_openProposalSystem(),onMarketingPhotos:()=>f("marketingPhotos"),onBookings:()=>f("home"),onOpenBooking:()=>HB_openBookingSystem(),onDrawings:()=>f("drawings"),onDocs:()=>{window.__hbDocsFrom="landing";f("docsHub")},onLogout:()=>{HB_staffLogout()}}):o==="companyHub"?u.default.createElement(HbCompanyHub,{onBack:()=>f("landing"),onContracts:()=>f("contracts"),onQuotes:()=>f("estimateHub"),onReceipts:()=>f("receipts"),onVendorReceipts:()=>f("vendorReceipts"),onQuickQuote:()=>f("estimateHub"),onGoHome:()=>f("home"),onVendorQuotes:()=>f("vendorQuotes"),onProposal:()=>HB_openProposalSystem(),onMarketingPhotos:()=>f("marketingPhotos"),onBookings:()=>f("home"),onOpenBooking:()=>HB_openBookingSystem(),onDrawings:()=>f("drawings"),onAttendance:()=>f("attendance"),onInventory:()=>f("inventory"),onPriceBook:()=>f("priceBook"),onSurvey:()=>f("survey"),onChangeOrders:()=>f("changeOrders"),onPdfRotate:()=>f("pdfRotate"),onDocs:()=>{window.__hbDocsFrom="companyHub";f("docsHub")}}):o==="docsHub"?u.default.createElement(HbDocsHub,{onBack:()=>f(window.__hbDocsFrom||"landing"),notify:g,projects:a}):o==="changeOrders"?u.default.createElement(HbReceiptCoHub,{onBack:()=>f("companyHub"),notify:g,projects:a,initial:"changeOrders"}):o==="survey"?u.default.createElement(HbSurveyHub,{onBack:()=>f("companyHub"),notify:g,projects:a,onProjectCreated:pj=>i(v=>[cm(pj),...v])}):o==="priceBook"?u.default.createElement(HbPriceBookHub,{onBack:()=>f("companyHub"),notify:g}):o==="inventory"?u.default.createElement(HbInventoryHub,{onBack:()=>f("companyHub"),notify:g,projects:a}):o==="attendance"?u.default.createElement(HbAttendanceHub,{onBack:()=>f("companyHub"),notify:g}):o==="marketingPhotos"?u.default.createElement(HbMarketingPhotoHub,{onBack:()=>f("landing"),notify:g}):o==="vendorQuotes"?u.default.createElement(HbVendorQuoteHub,{onBack:()=>f("companyHub"),notify:g}):o==="drawings"?u.default.createElement(HbDrawingHub,{onBack:()=>f("landing"),notify:g,projects:a,onOpenProject:(id,tab)=>{if(a.some(p=>p.id===id)){r(id);hbSetOpenTab(tab||"overview");f("detail")}else g("找不到這個案場，請重新整理")},onNewCase:()=>{f("home");h(!0)},workbench:u.default.createElement(HbHubWorkbench,{projects:a,onCalendar:()=>f("home"),onTodayHub:()=>f("home"),onOpenProject:id=>{if(a.some(p=>p.id===id)){r(id);hbSetOpenTab("overview");f("detail")}else g("找不到這個案場，請重新整理")}})}):o==="receipts"?u.default.createElement(HbReceiptCoHub,{onBack:()=>f("companyHub"),notify:g,projects:a,initial:"receipts"}):o==="vendorReceipts"?u.default.createElement(HbVendorReceiptsHub,{onBack:()=>f("companyHub"),notify:g,projects:a}):o==="quoteImportPick"?u.default.createElement(Iy,{projects:a,onOpen:hbImportQuote,onNew:()=>h(!0),onRefresh:()=>{D(!0),y()},refreshing:e,storageUsedBytes:z,onManageStaff:()=>f("staff"),pickerMode:!0,progressRanges:hbProg,onBack:()=>f("companyHub")}):o==="estimateHub"?u.default.createElement(HerfulsinsEstimateHub,{project:null,notify:g,onClose:()=>f("companyHub")}):o==="home"?u.default.createElement(Iy,{projects:a,notify:g,onOpen:T=>{r(T),hbSetOpenTab("photos"),f("detail")},onWbOpen:T=>{r(T),hbSetOpenTab("overview"),f("detail")},onCalendar:()=>f("home"),onTodayHub:()=>f("home"),onNew:()=>h(!0),onRefresh:()=>{D(!0),y()},refreshing:e,storageUsedBytes:z,onManageStaff:()=>f("staff"),progressRanges:hbProg,onBack:()=>f("landing"),onGoCompany:()=>f("companyHub")}):o==="staff"?u.default.createElement(Ky,{onBack:()=>f("landing")}):o==="pdfRotate"?u.default.createElement(HbPdfRotate,{onBack:()=>f("companyHub"),notify:g}):o==="contracts"?u.default.createElement(HerfulsinsContractsHub,{onBack:()=>f("landing"),notify:g}):o==="digitalCard"?u.default.createElement(HbDigitalCard,{onBack:()=>f("landing"),notify:g}):u.default.createElement(lh,{key:(j&&j.id)+":"+hbNavN,project:j,onBack:()=>f("home"),onUpdateMeta:S,onDelete:M,notify:g,initialTab:hbNavN?hbOpenTab:"overview"})),d&&u.default.createElement(Py,{onCancel:()=>h(!1),onCreate:b}),m&&u.default.createElement("div",{className:"hb-toast",style:{position:"fixed",bottom:20,left:"50%",background:s.ink,color:s.card,padding:"10px 18px",borderRadius:8,fontSize:13,boxShadow:"0 4px 14px rgba(0,0,0,0.25)",zIndex:60}},m),u.default.createElement(HbTopNavPortals,{storage:z}),u.default.createElement(HbBottomNav,{active:o,onNavigate:T=>f(T)}))}
+      `),u.default.createElement("div",{key:o,className:"hb-pagein",style:{height:"100%",overflowY:o==="landing"?"hidden":"auto",WebkitOverflowScrolling:"touch",paddingBottom:o==="landing"?0:92}},l?u.default.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"center",height:"100dvh"}},u.default.createElement(E,{name:"loader",className:"animate-spin",size:28,color:s.ocean})):o==="landing"?u.default.createElement(HbLanding,{onToday:()=>f("home"),onCase:()=>f("home"),onCompany:()=>f("companyHub"),onManageStaff:()=>f("staff"),onQuickQuote:()=>f("estimateHub"),onProposal:()=>HB_openProposalSystem(),onMarketingPhotos:()=>f("marketingPhotos"),onBookings:()=>f("home"),onOpenBooking:()=>HB_openBookingSystem(),onDrawings:()=>f("drawings"),onDocs:()=>{window.__hbDocsFrom="landing";f("docsHub")},onLogout:()=>{HB_staffLogout()}}):o==="companyHub"?u.default.createElement(HbCompanyHub,{onBack:()=>f("landing"),onContracts:()=>f("contracts"),onQuotes:()=>f("estimateHub"),onReceipts:()=>f("receipts"),onVendorReceipts:()=>f("vendorReceipts"),onQuickQuote:()=>f("estimateHub"),onGoHome:()=>f("home"),onVendorQuotes:()=>f("vendorQuotes"),onProposal:()=>HB_openProposalSystem(),onMarketingPhotos:()=>f("marketingPhotos"),onBookings:()=>f("home"),onOpenBooking:()=>HB_openBookingSystem(),onDrawings:()=>f("drawings"),onAttendance:()=>f("attendance"),onInventory:()=>f("inventory"),onLedger:()=>f("ledger"),onPriceBook:()=>f("priceBook"),onSurvey:()=>f("survey"),onChangeOrders:()=>f("changeOrders"),onPdfRotate:()=>f("pdfRotate"),onDocs:()=>{window.__hbDocsFrom="companyHub";f("docsHub")}}):o==="docsHub"?u.default.createElement(HbDocsHub,{onBack:()=>f(window.__hbDocsFrom||"landing"),notify:g,projects:a}):o==="changeOrders"?u.default.createElement(HbReceiptCoHub,{onBack:()=>f("companyHub"),notify:g,projects:a,initial:"changeOrders"}):o==="survey"?u.default.createElement(HbSurveyHub,{onBack:()=>f("companyHub"),notify:g,projects:a,onProjectCreated:pj=>i(v=>[cm(pj),...v])}):o==="priceBook"?u.default.createElement(HbPriceBookHub,{onBack:()=>f("companyHub"),notify:g}):o==="ledger"?u.default.createElement(HbLedgerHub,{onBack:()=>f("companyHub"),notify:g,projects:a}):o==="inventory"?u.default.createElement(HbInventoryHub,{onBack:()=>f("companyHub"),notify:g,projects:a}):o==="attendance"?u.default.createElement(HbAttendanceHub,{onBack:()=>f("companyHub"),notify:g}):o==="marketingPhotos"?u.default.createElement(HbMarketingPhotoHub,{onBack:()=>f("landing"),notify:g}):o==="vendorQuotes"?u.default.createElement(HbVendorQuoteHub,{onBack:()=>f("companyHub"),notify:g}):o==="drawings"?u.default.createElement(HbDrawingHub,{onBack:()=>f("landing"),notify:g,projects:a,onOpenProject:(id,tab)=>{if(a.some(p=>p.id===id)){r(id);hbSetOpenTab(tab||"overview");f("detail")}else g("找不到這個案場，請重新整理")},onNewCase:()=>{f("home");h(!0)},workbench:u.default.createElement(HbHubWorkbench,{projects:a,onCalendar:()=>f("home"),onTodayHub:()=>f("home"),onOpenProject:id=>{if(a.some(p=>p.id===id)){r(id);hbSetOpenTab("overview");f("detail")}else g("找不到這個案場，請重新整理")}})}):o==="receipts"?u.default.createElement(HbReceiptCoHub,{onBack:()=>f("companyHub"),notify:g,projects:a,initial:"receipts"}):o==="vendorReceipts"?u.default.createElement(HbVendorReceiptsHub,{onBack:()=>f("companyHub"),notify:g,projects:a}):o==="quoteImportPick"?u.default.createElement(Iy,{projects:a,onOpen:hbImportQuote,onNew:()=>h(!0),onRefresh:()=>{D(!0),y()},refreshing:e,storageUsedBytes:z,onManageStaff:()=>f("staff"),pickerMode:!0,progressRanges:hbProg,onBack:()=>f("companyHub")}):o==="estimateHub"?u.default.createElement(HerfulsinsEstimateHub,{project:null,notify:g,onClose:()=>f("companyHub")}):o==="home"?u.default.createElement(Iy,{projects:a,notify:g,onOpen:T=>{r(T),hbSetOpenTab("photos"),f("detail")},onWbOpen:T=>{r(T),hbSetOpenTab("overview"),f("detail")},onCalendar:()=>f("home"),onTodayHub:()=>f("home"),onNew:()=>h(!0),onRefresh:()=>{D(!0),y()},refreshing:e,storageUsedBytes:z,onManageStaff:()=>f("staff"),progressRanges:hbProg,onBack:()=>f("landing"),onGoCompany:()=>f("companyHub")}):o==="staff"?u.default.createElement(Ky,{onBack:()=>f("landing")}):o==="pdfRotate"?u.default.createElement(HbPdfRotate,{onBack:()=>f("companyHub"),notify:g}):o==="contracts"?u.default.createElement(HerfulsinsContractsHub,{onBack:()=>f("landing"),notify:g}):o==="digitalCard"?u.default.createElement(HbDigitalCard,{onBack:()=>f("landing"),notify:g}):u.default.createElement(lh,{key:(j&&j.id)+":"+hbNavN,project:j,onBack:()=>f("home"),onUpdateMeta:S,onDelete:M,notify:g,initialTab:hbNavN?hbOpenTab:"overview"})),d&&u.default.createElement(Py,{onCancel:()=>h(!1),onCreate:b}),m&&u.default.createElement("div",{className:"hb-toast",style:{position:"fixed",bottom:20,left:"50%",background:s.ink,color:s.card,padding:"10px 18px",borderRadius:8,fontSize:13,boxShadow:"0 4px 14px rgba(0,0,0,0.25)",zIndex:60}},m),u.default.createElement(HbTopNavPortals,{storage:z}),u.default.createElement(HbBottomNav,{active:o,onNavigate:T=>f(T)}))}
 
 /* ===================================================================
    設計需求問卷：公司端建立連結 → 業主線上填 → 答案回到案件
@@ -25327,7 +25474,7 @@ react-dom/cjs/react-dom-client.production.js:
   /* 各頁面（App 的 view）屬於哪個分頁 */
   var VIEW_TAB = {
     landing: 'home', staff: 'home', marketingPhotos: 'home', digitalCard: 'home', docsHub: 'home',
-    companyHub: 'company', contracts: 'company', changeOrders: 'company', survey: 'company',
+    companyHub: 'company', ledger: 'company', contracts: 'company', changeOrders: 'company', survey: 'company',
     priceBook: 'company', attendance: 'company', vendorQuotes: 'company', receipts: 'company',
     vendorReceipts: 'company', quoteImportPick: 'company', estimateHub: 'company', pdfRotate: 'company',
     home: 'project', detail: 'project', drawings: 'project'
@@ -25335,7 +25482,7 @@ react-dom/cjs/react-dom-client.production.js:
   /* 麵包屑第二段（分頁本身的首頁不重複顯示） */
   var VIEW_NAME = {
     staff: '帳號管理', marketingPhotos: '作品照片', digitalCard: '數位名片', docsHub: '估價與單據',
-    contracts: '公司合約', changeOrders: '追加減帳單', survey: '設計需求問卷', priceBook: '常用工項單價庫',
+    ledger: '收支帳', contracts: '公司合約', changeOrders: '追加減帳單', survey: '設計需求問卷', priceBook: '常用工項單價庫',
     attendance: '師傅出勤紀錄', vendorQuotes: '廠商報價單', receipts: '工程收據', vendorReceipts: '廠商領據',
     quoteImportPick: '匯入報價單', estimateHub: '工程報價單', pdfRotate: '圖面轉正',
     detail: '案件', drawings: '專案後台'
