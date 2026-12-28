@@ -18455,8 +18455,9 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
     const caseSay=t=>window.HB_projOps&&window.HB_projOps.notify?window.HB_projOps.notify(t):say(t);
     /* 更多功能：跳出選單直接做，不再切到舊的完整案件頁 */
     const caseMore=async()=>{
-      const act=await HB_sheet([{label:'圖面與檔案',value:'files'},{label:'傳送業主登入資訊',value:'login'},{label:pvP.ownerPassword?'修改業主密碼':'設定業主密碼',value:'password'},{label:'匯出報表',value:'report'},{label:'下載打包',value:'zip'},{label:'刪除案件',value:'delete',danger:true}]);
+      const act=await HB_sheet([{label:'圖面與檔案',value:'files'},{label:'傳送業主登入資訊',value:'login'},{label:pvP.ownerPassword?'修改業主密碼':'設定業主密碼',value:'password'},{label:'列印缺失報表',value:'defects'},{label:'匯出照片報表',value:'report'},{label:'下載打包',value:'zip'},{label:'刪除案件',value:'delete',danger:true}]);
       if(!act)return;
+      if(act==='defects'){HB_printDefectReport(pvP,null,caseSay);return}
       if(act==='files'){if(!window.HB_caseCanLeave||window.HB_caseCanLeave())setPvTab('files');return}
       if(act==='login'&&pvP.ownerPassword){const ok=await HB_cfCopy(HB_svLoginMsg(pvP.name,pvP.ownerPassword));caseSay(ok?'已複製業主登入資訊，可直接貼到 LINE':'無法自動複製，請稍後再試');return}
       if(act==='login')caseSay('請先設定案件密碼，再傳送登入資訊給業主');
@@ -20070,9 +20071,16 @@ function HbOwnerPreviewHost(){
 /* 2026-12-09：缺失改善報表（A4 直式，開新視窗後可列印或存 PDF） */
 async function HB_printDefectReport(project,defects,notify){
   var say=notify||function(m){alert(m)};
-  var w=window.open("","_blank");
-  if(!w){say("瀏覽器擋住了新視窗，請允許此網站開啟彈出視窗後再試一次");return}
-  w.document.write('<p style="font-family:sans-serif;padding:40px;color:#6E655B">報表產生中…</p>');
+  /* App 內用原生文件預覽（有關閉鈕、可列印），瀏覽器才開新視窗 */
+  var native=window.HB_NATIVE_DOCUMENT_PREVIEW===true&&!!HB_nativeHandler("herfulsinsPrint");
+  var w=native?null:window.open("","_blank");
+  if(native)say("報表產生中…");
+  if(!w&&!native){say("瀏覽器擋住了新視窗，請允許此網站開啟彈出視窗後再試一次");return}
+  if(w)w.document.write('<p style="font-family:sans-serif;padding:40px;color:#6E655B">報表產生中…</p>');
+  /* 從「更多功能」進來沒有帶清單，這裡自己讀 */
+  if(!defects){var dr;try{dr=await q.from("sitelog_defects").select("*").eq("project_id",project.id).order("created_at",{ascending:!1})}catch(e){dr={error:e}}
+    if(dr.error||!(dr.data||[]).length){if(w)w.close();say(dr.error?"讀取缺失失敗，請確認網路後再試一次":"這個案件還沒有缺失紀錄");return}
+    defects=dr.data.map(dft)}
   var cms=[];
   try{var r=await q.from("sitelog_defect_comments").select("*").eq("project_id",project.id).order("created_at",{ascending:!0});if(!r.error)cms=r.data||[]}catch(e){}
   var esc=function(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
@@ -20113,6 +20121,7 @@ async function HB_printDefectReport(project,defects,notify){
   '<div class="sum"><div><b>'+list.length+'</b><span>總項目</span></div><div class="g"><b>'+done+'</b><span>已完成</span></div><div class="r"><b>'+open+'</b><span>處理中</span></div></div>'+
   (items||'<div class="empty">目前沒有缺失紀錄</div>')+
   '<div class="sign"><div>業主確認</div><div>設計師　陳奕蒨</div></div><div class="foot">赫柏空間設計　嘉義市西區新民路168號</div></div></body></html>';
+  if(native){HB_openPrintableHTML(html);return}
   w.document.open();w.document.write(html);w.document.close();
 }
 function SSOEntry(){
