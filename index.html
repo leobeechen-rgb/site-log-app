@@ -22881,7 +22881,7 @@ var HB_MAT_MENU=[
 ["地板",[["超耐磨木地板","坪"],["海島型木地板","坪"],["SPC 石塑地板","坪"],["塑膠地磚","坪"],["防潮布","捲"],["收邊條","支"]]],
 ["門窗窗簾",[["鋁門窗","樘"],["門鎖","組"],["窗簾","組"],["捲簾","組"]]]];
 function uh({onCancel:l,onCreate:t,busy:e,initial:I0}){let[mCat,setMCat]=(0,u.useState)("");let I=I0||{},[hbVis,hbSetVis]=(0,u.useState)(I.visibleToOwner===!0),[hbLink,hbSetLink]=(0,u.useState)(I.link||""),[n,a]=(0,u.useState)(I.itemName||""),[i,o]=(0,u.useState)(I.quantity!=null?String(I.quantity):""),[f,c]=(0,u.useState)(I.unit||""),[r,d]=(0,u.useState)(()=>I0?String(I.deliveredAt||"").slice(0,10):HB_stageToday()),[h,m]=(0,u.useState)(I.note||""),[p,z]=(0,u.useState)(null),C=(0,u.useRef)(null);return u.default.createElement("div",{style:{position:"fixed",inset:0,background:"rgba(43,38,32,0.45)",display:"flex",alignItems:"center",justifyContent:"center",padding:20,zIndex:55}},u.default.createElement("div",{className:"fade-in",style:{background:s.card,borderRadius:8,padding:22,width:"100%",maxWidth:380,maxHeight:"85vh",overflowY:"auto"}},u.default.createElement("h3",{style:{margin:"0 0 14px",fontSize:16,fontWeight:400,color:s.oceanDark}},I0?"編輯材料":"新增材料"),I0?null:u.default.createElement(u.default.Fragment,null,u.default.createElement("div",{style:{fontSize:12,color:s.inkSoft}},"從常用材料選（清單沒有的，直接在下面打字）"),u.default.createElement("div",{style:{display:"flex",gap:10}},u.default.createElement("select",{"aria-label":"工種",value:mCat,onChange:D=>setMCat(D.target.value),style:{...el,flex:"1 1 0",minWidth:0}},u.default.createElement("option",{value:""},"選工種"),[["常用",HB_MAT_MENU.slice(0,6)],["其他",HB_MAT_MENU.slice(6)]].map(G=>u.default.createElement("optgroup",{key:G[0],label:G[0]},G[1].map(x=>u.default.createElement("option",{key:x[0],value:x[0]},x[0]))))),u.default.createElement("select",{"aria-label":"常用材料",disabled:!mCat,value:((HB_MAT_MENU.find(x=>x[0]===mCat)||[0,[]])[1].find(x=>x[0]===n)||[""])[0],onChange:D=>{let it=(HB_MAT_MENU.find(x=>x[0]===mCat)||[0,[]])[1].find(x=>x[0]===D.target.value);it&&(a(it[0]),c(it[1]))},style:{...el,flex:"1.5 1 0",minWidth:0,opacity:mCat?1:.5}},u.default.createElement("option",{value:""},"選材料"),(HB_MAT_MENU.find(x=>x[0]===mCat)||[0,[]])[1].map(x=>u.default.createElement("option",{key:x[0],value:x[0]},x[0]+"（"+x[1]+"）"))))),u.default.createElement("label",{style:{fontSize:12,color:s.inkSoft}},"\u54C1\u9805\u540D\u7A31"),u.default.createElement("input",{value:n,onChange:D=>a(D.target.value),placeholder:"\u4F8B\uFF1A\u78C1\u78DA",style:el}),!p&&!I.photoUrl&&HB_matDemo(n)?u.default.createElement("div",{style:{display:"flex",alignItems:"center",gap:12,margin:"0 0 12px"}},u.default.createElement("img",{src:HB_matDemo(n),alt:n+" 示意圖",style:{width:96,height:96,objectFit:"cover",border:`1px solid ${s.line}`}}),u.default.createElement("span",{style:{fontSize:13,lineHeight:1.6,color:s.inkSoft}},"示意圖。上傳現場照片後，會改用你的照片。")):null,u.default.createElement("div",{style:{display:"flex",gap:10}},u.default.createElement("div",{style:{flex:1}},u.default.createElement("label",{style:{fontSize:12,color:s.inkSoft}},"\u6578\u91CF"),u.default.createElement("input",{value:i,onChange:D=>o(D.target.value),type:"number",placeholder:"20",style:el})),u.default.createElement("div",{style:{flex:1}},u.default.createElement("label",{style:{fontSize:12,color:s.inkSoft}},"\u55AE\u4F4D"),u.default.createElement("input",{value:f,onChange:D=>c(D.target.value),placeholder:"\u7BB1 / \u7247 / \u5305",style:el}))),u.default.createElement("label",{style:{fontSize:12,color:s.inkSoft}},"進場日期（還沒到就填預計日期）"),u.default.createElement("input",{value:r,onChange:D=>d(D.target.value),type:"date",style:el}),u.default.createElement("label",{style:{fontSize:12,color:s.inkSoft}},"\u9023\u7D50"),u.default.createElement("input",{value:hbLink,onChange:D=>hbSetLink(D.target.value),type:"url",inputMode:"url",placeholder:"https://\u2026\uFF08\u9078\u586B\uFF09",style:el}),u.default.createElement("label",{style:{fontSize:12,color:s.inkSoft}},"\u5099\u8A3B"),u.default.createElement("textarea",{value:h,onChange:D=>m(D.target.value),placeholder:"\u4F8B\uFF1A\u5EE0\u5546\u5DF2\u78BA\u8A8D\u6578\u91CF\u7121\u8AA4",rows:2,style:{...el,resize:"none"}}),u.default.createElement("div",{onClick:()=>hbSetVis(D=>!D),style:{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",marginBottom:12,borderRadius:8,cursor:"pointer",background:hbVis?"rgba(122,155,139,0.12)":s.cardAlt,border:`1px solid ${hbVis?s.tree:s.line}`}},u.default.createElement("div",{style:{width:38,height:22,borderRadius:999,background:hbVis?s.tree:s.line,position:"relative",flexShrink:0,transition:"background .15s"}},u.default.createElement("div",{style:{position:"absolute",top:2,left:hbVis?18:2,width:18,height:18,borderRadius:"50%",background:"#fff",transition:"left .15s"}})),u.default.createElement("div",{style:{flex:1,minWidth:0}},u.default.createElement("div",{style:{fontSize:13,color:hbVis?s.tree:s.ink}},"\u516C\u958B\u7D66\u696D\u4E3B\u67E5\u770B"),u.default.createElement("div",{style:{fontSize:12,color:s.inkSoft,marginTop:2}},"\u95DC\u9589\u6642\u9019\u7B46\u8A18\u9304\u53EA\u6709\u516C\u53F8\u7AEF\u770B\u5F97\u5230"))),u.default.createElement("button",{type:"button",onClick:()=>C.current?.click(),style:{...ll,width:"100%",display:"flex",alignItems:"center",justifyContent:"center",gap:6,marginBottom:12,padding:"9px 0",fontSize:13}},u.default.createElement(E,{name:"camera",size:14})," ",p?"已選擇照片":I.photoUrl?"更換照片（選填）":"拍照／上傳照片（選填）"),u.default.createElement("input",{ref:C,type:"file",accept:"image/*",hidden:!0,onChange:D=>z(D.target.files?.[0]||null)}),u.default.createElement("div",{style:{display:"flex",gap:10}},u.default.createElement("button",{onClick:l,disabled:e,style:{...ll,flex:1}},"\u53D6\u6D88"),u.default.createElement("button",{disabled:!n.trim()||e,onClick:()=>t({itemName:n.trim(),quantity:i?Number(i):null,unit:f.trim(),deliveredAt:r,note:h.trim(),file:p,visibleToOwner:hbVis,link:hbLink.trim()}),style:{...Dl,flex:1,opacity:n.trim()&&!e?1:.5,display:"flex",alignItems:"center",justifyContent:"center",gap:6}},e?u.default.createElement(E,{name:"loader",size:14,className:"animate-spin"}):null,I0?" 儲存":" 新增"))))}function PhotoAnnotator({file,onCancel,onConfirm}){
-let canvasRef=(0,u.useRef)(null),
+let canvasRef=(0,u.useRef)(null),ratio=(0,u.useRef)(1),
 [color,setColor]=(0,u.useState)("#FF3B30"),
 [lineWidth,setLineWidth]=(0,u.useState)(6),
 [history,setHistory]=(0,u.useState)([]),
@@ -22896,8 +22896,9 @@ let url=URL.createObjectURL(file),img=new Image();
 img.onload=()=>{
 let canvas=canvasRef.current;
 if(!canvas)return;
-let maxW=Math.min(window.innerWidth-40,480),maxH=Math.min(window.innerHeight-260,560),scale=Math.min(1,maxW/img.width,maxH/img.height),w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
-canvas.width=w;canvas.height=h;
+/* 畫布用原照片解析度（長邊最多 2000），畫面上只縮小顯示，存檔才不會變糊 */
+let box=canvas.parentNode,maxW=Math.max(120,box.clientWidth-24),maxH=Math.max(120,box.clientHeight-8),scale=Math.min(1,2000/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale)),fit=Math.min(1,maxW/w,maxH/h);
+canvas.width=w;canvas.height=h;canvas.style.width=Math.round(w*fit)+"px";canvas.style.height=Math.round(h*fit)+"px";ratio.current=1/fit;
 let ctx=canvas.getContext("2d");
 ctx.drawImage(img,0,0,w,h);
 setReady(!0);
@@ -22913,7 +22914,7 @@ return{x:(cx-rect.left)*(canvas.width/rect.width),y:(cy-rect.top)*(canvas.height
 pushHistory=()=>{
 let canvas=canvasRef.current;
 if(!canvas)return;
-setHistory(h=>[...h,canvas.toDataURL("image/png")].slice(-15))
+setHistory(h=>[...h,canvas.toDataURL("image/jpeg",0.92)].slice(-15))
 },
 start=e=>{
 if(!ready)return;
@@ -22933,12 +22934,12 @@ if(!drawing.current)return;
 e.preventDefault();
 let pos=getPos(e),ctx=canvasRef.current.getContext("2d");
 if(tool==="pen"){
-ctx.strokeStyle=color;ctx.lineWidth=lineWidth;ctx.lineCap="round";ctx.lineJoin="round";
+ctx.strokeStyle=color;ctx.lineWidth=lineWidth*ratio.current;ctx.lineCap="round";ctx.lineJoin="round";
 ctx.beginPath();ctx.moveTo(lastPos.current.x,lastPos.current.y);ctx.lineTo(pos.x,pos.y);ctx.stroke();
 lastPos.current=pos
 }else{
 ctx.putImageData(shapeSnapshot.current,0,0);
-ctx.strokeStyle=color;ctx.lineWidth=lineWidth;ctx.lineCap="round";ctx.lineJoin="round";
+ctx.strokeStyle=color;ctx.lineWidth=lineWidth*ratio.current;ctx.lineCap="round";ctx.lineJoin="round";
 let sx=shapeStart.current.x,sy=shapeStart.current.y;
 if(tool==="rect"){
 ctx.strokeRect(Math.min(sx,pos.x),Math.min(sy,pos.y),Math.abs(pos.x-sx),Math.abs(pos.y-sy))
@@ -22969,14 +22970,16 @@ onConfirm(annotated)
 },"image/jpeg",0.92)
 },
 colors=["#FF3B30","#FFCC00","#34C759","#0A84FF","#FFFFFF","#000000"];
-return u.default.createElement("div",{style:{position:"fixed",inset:0,background:"rgba(30,26,20,0.94)",zIndex:70,display:"flex",flexDirection:"column"}},
+/* 掛到 body：放在表單裡會被表單的捲動範圍裁掉上下。行內樣式不要出現 inset 這個字，手機版「表單全螢幕」的樣式會抓到它、把版面撐開 */
+return HB_portal(u.default.createElement("div",{className:"hb-annot",role:"dialog","aria-modal":"true","aria-label":"標註照片",style:{position:"fixed",top:0,left:0,width:"100%",height:"100%",background:"rgba(30,26,20,0.96)",zIndex:9998,display:"flex",flexDirection:"column"}},
+u.default.createElement("style",null,".hb-annot{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}"),
 u.default.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 18px",flexShrink:0}},
 u.default.createElement("span",{style:{color:"#fff",fontSize:14,fontWeight:400}},"標註照片"),
 u.default.createElement("button",{onClick:onCancel,style:{background:"none",border:"none",color:"#fff",cursor:"pointer",display:"flex"}},u.default.createElement(E,{name:"x",size:22}))
 ),
 u.default.createElement("div",{style:{flex:1,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",minHeight:0,touchAction:"none"}},
 !ready&&u.default.createElement(E,{name:"loader",className:"animate-spin",size:26,color:"#fff"}),
-u.default.createElement("canvas",{ref:canvasRef,style:{maxWidth:"100%",maxHeight:"100%",borderRadius:8,touchAction:"none",background:"#fff",display:ready?"block":"none"},onMouseDown:start,onMouseMove:move,onMouseUp:end,onMouseLeave:end,onTouchStart:start,onTouchMove:move,onTouchEnd:end})
+u.default.createElement("canvas",{ref:canvasRef,style:{flexShrink:0,borderRadius:8,touchAction:"none",background:"#fff",display:ready?"block":"none"},onMouseDown:start,onMouseMove:move,onMouseUp:end,onMouseLeave:end,onTouchStart:start,onTouchMove:move,onTouchEnd:end})
 ),
 u.default.createElement("div",{style:{padding:"10px 16px 16px",display:"flex",flexDirection:"column",gap:10,flexShrink:0}},
 u.default.createElement("div",{style:{display:"flex",gap:8,alignItems:"center",justifyContent:"center"}},
@@ -22991,7 +22994,7 @@ u.default.createElement("button",{type:"button",onClick:undo,disabled:history.le
 u.default.createElement("button",{type:"button",onClick:confirm,disabled:!ready,style:{...Dl,flex:1,opacity:ready?1:0.5}},"完成標註")
 )
 )
-)
+))
 }
 function dfModal({onCancel:l,onCreate:t,busy:e,initial:dfInit,photos:dfPhs,albums:dfAls,company:dfCo}){
 let[dfTr,dfSetTr]=(0,u.useState)(dfInit&&dfInit.trade||""),[dfDue,dfSetDue]=(0,u.useState)(dfInit&&dfInit.dueAt||"");
