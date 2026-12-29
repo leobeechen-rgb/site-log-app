@@ -3845,6 +3845,7 @@ button.wb-proj:hover{background:var(--hbt-green-soft);color:var(--wb-green)}
 .wb-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .wb-seg{display:flex;background:var(--hbt-paper);border-radius:999px;padding:3px}.wb-seg button{flex:1;border:0;background:none;border-radius:999px;padding:8px 10px;font-size:13px;color:var(--hbt-ink-2)}
 .wb-seg button.on{background:var(--hbt-green);color:var(--hbt-paper)}
+.hbq-see{margin:0 0 6px;padding:6px 10px;border-left:2px solid #2E4A3C;background:#F2EFE8;font-size:14px;line-height:1.5;color:#2A2622}.hbq-see b{display:block;font-weight:500;overflow-wrap:anywhere}.hbq-see span{color:#2E4A3C;font-size:13px}
 .wb-mact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px}
 .wb-fsum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--hbt-ink-2)}
 .wb-log{list-style:none;margin:0;padding:8px 12px;background:var(--hbt-paper);border-radius:8px;display:flex;flex-direction:column;gap:5px;font-size:12px;max-height:150px;overflow:auto}
@@ -3913,6 +3914,7 @@ button.wb-proj:hover{background:var(--hbt-green-soft);color:var(--wb-green)}
 .wbc-list{list-style:none;margin:0;padding:0;flex:1}
 .wbc-empty{color:var(--wb-soft);font-size:13px;padding:18px 0;margin:0;flex:1}
 .wbc-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto 18px;align-items:center;gap:12px;padding:10px 0}
+.wbc-row.wbc-orow{grid-template-columns:minmax(0,1fr) auto 18px}
 .wbc-row+.wbc-row{border-top:1px dashed var(--hbt-paper)}
 .wbc-orow{max-height:180px;transition:opacity .26s ease,transform .26s ease,max-height .3s ease .06s,padding .3s ease .06s}
 .wbc-orow .wbc-body strong{background:linear-gradient(currentColor,currentColor) left 55%/0 1px no-repeat;transition:background-size .3s ease,color .2s ease}
@@ -14446,6 +14448,10 @@ const HB_LIB_CSS=`
       .wbk-mq{display:none}
       @media (max-width:680px){
         .wbk-mq{display:block;margin:10px 0 4px;padding:12px;border:1px solid #D9CFBD;border-radius:8px;background:#FBF8F2}
+        .wbk-mq .hbq{margin-bottom:10px}
+        .wbk-mq-q{display:flex;align-items:center;height:46px;border:1px solid #2E4A3C;border-radius:8px;background:#fff;overflow:hidden}
+        .wbk-mq-q input{flex:1;min-width:0;height:100%;border:0!important;outline:0;background:none!important;box-shadow:none!important;font:inherit;font-size:16px!important;padding:0 12px!important;color:#1C1B18}
+        .hb-wb .wbk-mq .wbk-mq-q button{flex:none;width:46px;height:100%;border:0;border-radius:0;background:#2E4A3C;color:#F2EFE8;display:grid;place-items:center;padding:0}
         .wbk-mq-case{display:flex;align-items:center;gap:10px;margin-bottom:10px}
         .wbk-mq-case span{font-size:13px;color:#6F675B;letter-spacing:.08em;flex:none}
         .wbk-mq-case select{flex:1;min-width:0;height:42px;border:1px solid #D9CFBD;border-radius:8px;background:#fff;font:inherit;font-size:16px;padding:0 10px;color:#1C1B18}
@@ -14580,6 +14586,7 @@ const HB_LIB_CSS=`
       @media (min-width:681px){
         /* 固定高度時事項改成單行：標題＋案件名同一行，一欄可看到約三筆 */
         .wbk-fixed .wbk-col .wbc-row{padding:3px 0!important;gap:8px;grid-template-columns:22px minmax(0,1fr) auto 14px}
+        .wbk-fixed .wbk-col .wbc-row.wbc-orow{grid-template-columns:minmax(0,1fr) auto 14px}
         .wbk-fixed .wbk-col .wbc-check{width:20px;height:20px;min-height:0!important}
         .wbk-fixed .wbk-col .wbc-ficon svg{width:16px;height:16px}
         .wbk-fixed .wbk-col .wbc-body{display:flex;align-items:baseline;gap:8px;min-width:0;min-height:0!important;padding:2px 0}
@@ -14829,7 +14836,7 @@ const HB_LIB_CSS=`
       .wbk-quick input:focus{outline:none;border-color:var(--wb-green)}
       .hb-wb .wbk-quick button,.wbk-side .wbk-quick button{flex:none;width:32px;height:32px;min-height:0!important;border:1px solid var(--wb-green);background:var(--wb-green);color:#F2EFE8;border-radius:4px;display:grid;place-items:center;padding:0;cursor:pointer}
       .wbk-slist{list-style:none;margin:0;padding:0}
-      .wbk-srow{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0}
+      .wbk-srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0}
       .wbk-srow+.wbk-srow{border-top:1px dashed #F2EFE8}
       .wbk-stext{min-width:0;border:0;background:none;padding:0;text-align:left;font:inherit;font-size:14px;color:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0!important}
       .wbk-stext:hover{color:var(--wb-green)}
@@ -18383,13 +18390,15 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
     const p=tk.updateWith(t,()=>({done:true,completedAt:today}));
     const ok=p&&await p;
     const wait=Math.max(0,(reduce?0:420)-(Date.now()-t0));if(wait)await new Promise(r=>setTimeout(r,wait));
-    if(!ok){setF(t.id,'error');return}
+    if(!ok){setF(t.id,'error');say('沒有存成功，請再試一次');return}
     setF(t.id,'leaving');setTimeout(()=>setF(t.id,null),reduce?0:320);
     setUndo({id:t.id,title:t.title});
   };
   const undoDone=()=>{const x=undo;if(!x)return;setUndo(null);const t=all.find(y=>y.id===x.id);if(!t)return;const p=tk.updateWith(t,()=>({done:false,completedAt:null}));if(p)p.then(ok=>say(ok?'已復原為未完成':'復原失敗，請再試一次'));else say('復原失敗，請再試一次')};
   const newTask=extra=>setEditing({id:crypto.randomUUID(),title:'',projectId:pv&&pv!=='__co'?pv:'',assignee:'',due:today,time:'',category:'一般',note:'',urgent:false,source:'manual',isNew:true,...extra});
   u.useEffect(()=>{if(!compact)return;window.HB_wbNewTask=newTask;return()=>{if(window.HB_wbNewTask===newTask)delete window.HB_wbNewTask}});
+  const quickLine=v=>{const ok=tk.add({id:crypto.randomUUID(),title:v.title,projectId:v.project?v.project.id:(pv&&pv!=='__co'?pv:''),assignee:'',due:v.due,time:v.time,...(v.end?{end:v.end}:{}),category:'一般',note:'',urgent:false,source:'manual'});
+    if(ok)say(v.due?'已排到 '+HB_quickText({...v,project:null},today):'已加入稍後辦');return ok};
   const projName=t=>h('small',{className:'wbc-proj'},t.projectName);
   const dueBadge=t=>{if(!t.due)return h('span',{className:'wbc-badge wbc-b-soft'},'未排期');const d=HB_wbDiff(t.due,today);
     if(d<0)return h('span',{className:'wbc-badge wbc-b-late'},'逾期'+(d<-1?' '+(-d)+' 天':''));if(d===0)return h('span',{className:'wbc-badge wbc-b-today'},'今日到期');
@@ -18403,7 +18412,6 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
     h('button',{type:'button',className:'wbc-body',onClick:()=>setEditing({...t})},
       h('strong',null,t.title),projName(t)));
   const openRow=t=>{const st=fx[t.id]||'';return h('li',{key:t.id,className:'wbc-row wbc-orow'+(overdue(t)&&!st?' is-late':'')+(st?' is-'+st:'')},
-    h('button',{type:'button',className:'wbc-check','aria-label':(st==='error'?'重試完成：':'完成：')+t.title,'aria-pressed':st==='saving'||st==='leaving',disabled:st==='saving'||st==='leaving',title:st==='error'?'儲存失敗，按一下重試':'勾選完成',onClick:()=>complete(t)},HB_wbIcon('check',13)),
     h('button',{type:'button',className:'wbc-body',disabled:st==='saving'||st==='leaving',onClick:()=>setEditing({...t})},h('strong',null,t.title),projName(t)),
     st==='error'?h('button',{type:'button',className:'wbc-badge wbc-b-late wbc-retry',onClick:()=>complete(t)},'儲存失敗・重試'):st?h('span',{className:'wbc-badge wbc-b-done'},st==='saving'?'儲存中…':'已完成'):dueBadge(t),chev)};
   const followRow=t=>h('li',{key:t.id,className:'wbc-row wbc-frow'+(t.due&&t.due<=today?' is-due':'')+(drawer&&drawer.id===t.id?' is-open':'')},
@@ -18468,8 +18476,7 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
         open&&h('div',{className:'wbk-chips'},cands.length?cands.slice(0,8).map(t=>h('button',{key:t.id,type:'button',draggable:true,className:'wbk-chip',title:'排到 '+fmt(a)+'（也可拖曳）',
           onDragStart:e=>{e.dataTransfer.setData('text/hb-task',t.id);e.dataTransfer.effectAllowed='move'},onClick:()=>schedule(t,a)},'⠿ ',t.title)):h('span',{className:'wbk-none'},'沒有待排的事')))};
     const tlRow=r=>{if(r.now)return h('li',{key:'now',className:'wbk-now'},h('span',null,fmt(nowMin)),h('i'));if(r.gap)return gapRow(r);const t=r.t;
-      return h('li',{key:t.id,className:'wbk-ev'},h('span',{className:'wbk-time wb-mono'},t.time||'整天'),h('button',{type:'button',className:'wbk-evbody',onClick:()=>setEditing({...t}),title:'編輯'},h('strong',null,t.title),h('small',null,pnOf(t))),
-        t.source!=='auto'&&h('button',{type:'button',className:'wbc-check','aria-label':'完成：'+t.title,onClick:()=>complete(t)},HB_wbIcon('check',12)))};
+      return h('li',{key:t.id,className:'wbk-ev'},h('span',{className:'wbk-time wb-mono'},t.time||'整天'),h('button',{type:'button',className:'wbk-evbody',onClick:()=>setEditing({...t}),title:'編輯'},h('strong',null,t.title),h('small',null,pnOf(t))))};
     /* 整天的行程（工程行程、工班、預約沒填時間）：放在時間軸最上面 */
     const pnOf=t=>t.projectName||(projects.find(p=>p.id===t.projectId)||{}).name||'';
     const adRows=list.filter(t=>!t.deleted&&!t.done&&!HB_wbIsFollow(t)&&!isShop(t)&&onDay(t)&&toMin(t.time)==null).sort((a,b)=>Number(HB_wbIsAgenda(b))-Number(HB_wbIsAgenda(a))||a.title.localeCompare(b.title)).map(t=>({t,ad:true}));
@@ -18498,7 +18505,6 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
     const quick=(kind,e)=>{e.preventDefault();const el=e.currentTarget.elements.q,v=el.value.trim();if(!v)return;
       if(tk.add({id:crypto.randomUUID(),title:v,projectId:pv&&pv!=='__co'?pv:'',assignee:'',due:'',time:'',category:kind==='shop'?'採購':'一般',note:'',urgent:false,source:'manual'})){el.value='';say(kind==='shop'?'已加入購物清單':'已加入稍後辦')}};
     const sideRow=(t,kind)=>h('li',{key:t.id,className:'wbk-srow'},
-      h('button',{type:'button',className:'wbc-check','aria-label':'完成：'+t.title,onClick:()=>complete(t)},HB_wbIcon('check',12)),
       h('button',{type:'button',className:'wbk-stext',onClick:()=>setEditing({...t})},t.title),
       kind==='later'&&h('button',{type:'button',className:'wbk-mini',onClick:()=>{if(tk.update(t,{due:day}))say('已排到 '+(isToday?'今天':md(day)))}},isToday?'排到今天':'排到 '+md(day)));
     const more=(n,fn)=>h('button',{type:'button',className:'wbc-more',onClick:fn},'查看全部'+(n?' '+n:''),HB_wbIcon('arrow',13));
@@ -18660,13 +18666,12 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
     /* ===== 左側欄 Le Carnet du Jour（桌機固定卡片）：今天／未來 7 天、週曆、未完成、待追蹤、稍後辦、快速記下 ===== */
     const carnet=sideOn?(()=>{
       const evBody=t=>[h('strong',{key:'t'},t.title),pnOf(t)?h('small',{key:'p'},pnOf(t)):null];
-      const evRow=(t,time,sub)=>{const man=t.source!=='auto'||t.category==='約定'||HB_isCrewTask(t),st=fx[t.id]||'';
+      const evRow=(t,time,sub)=>{const st=fx[t.id]||'';
         return h('li',{key:t.id,className:'hbc-ev'+(st?' is-'+st:'')},
           h('span',{className:'hbc-time'},time),h('i',{className:'hbc-dot','aria-hidden':'true'}),
-          h('button',{type:'button',className:'hbc-body',onClick:()=>setEditing({...t}),title:'編輯'},evBody(t),sub),
-          man?h('button',{type:'button',className:'hbc-ck','aria-label':'完成：'+t.title,title:'勾選完成',disabled:st==='saving'||st==='leaving',onClick:()=>complete(t)},HB_wbIcon('check',11)):null)};
+          h('button',{type:'button',className:'hbc-body',onClick:()=>setEditing({...t}),title:'編輯'},evBody(t),sub))};
       const todayRows=[...adRows,...rows.filter(r=>r.t||r.now)];
-      /* 當天沒填時間的待辦（今天另含逾期未完成）：列在時間軸下面，可直接打勾 */
+      /* 當天沒填時間的待辦（今天另含逾期未完成）：列在時間軸下面，點開事項才能標為完成 */
       const shownIds=new Set(todayRows.filter(r=>r.t).map(r=>r.t.id));
       const todoRows=dayOpen.filter(t=>!t._cf&&!shownIds.has(t.id)&&!HB_wbIsAgenda(t));
       const lateOf=t=>isToday&&t.due&&(t.dueEnd||t.due)<today;
@@ -18677,8 +18682,6 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
         return evRow(t,t.time||'整天',end?h('small',{className:'hbc-to'},'至 '+md(end)):null)});
       const listEmpty=cUp?!upRows.length:(!todayRows.some(r=>r.t)&&!todoRows.length);
       const pill=(label,n,on,late,title)=>h('button',{type:'button',className:'hbc-pill'+(late?' is-late':''),onClick:on,title},h('span',null,label),h('b',null,n));
-      const qk=e=>{e.preventDefault();const el=e.currentTarget.elements.q,v=el.value.trim();if(!v)return;
-        if(tk.add({id:crypto.randomUUID(),title:v,projectId:'',assignee:'',due:'',time:'',category:'一般',note:'',urgent:false,source:'manual'})){el.value='';say('已加入稍後辦')}};
       return h('section',{className:'hbc','aria-label':'Le Carnet du Jour 今日待辦'},
         h('header',{className:'hbc-head'},
           h('h2',{className:'hbc-title'},'Le Carnet du Jour'),h('span',{className:'hbc-sub'},'今日待辦'),
@@ -18712,10 +18715,7 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
             h('button',{type:'button',className:'hbc-chip'+(leadLate?' is-late':''),onClick:()=>setLeadList(true),title:'簽約前的客戶詢問與下次聯絡日'},'客戶詢問',h('b',null,leadN)),
             h('button',{type:'button',className:'hbc-chip',onClick:()=>setCSide(later.length||!shop.length?'later':'shop'),title:'稍後辦與購物清單'},'稍後辦',h('b',null,later.length+shop.length))),
           h('button',{type:'button',className:'hbc-link',onClick:()=>setCSide(cUp?'up':'tl'),title:cUp?'完整 7 天行程':'完整時間軸、排空檔、iPhone 行事曆'},'全部',HB_wbIcon('arrow',12))),
-        h('form',{className:'hbc-quick',onSubmit:qk},
-          h('span',{className:'hbc-qi','aria-hidden':'true'},'✎'),
-          h('input',{name:'q',maxLength:200,placeholder:'想到要做的事，先記下來','aria-label':'快速記下（加入稍後辦）'}),
-          h('button',{type:'submit','aria-label':'加入稍後辦'},HB_wbIcon('plus',14))))})():null;
+        h(HbQuickLine,{today,day:day>today?day:today,projects,className:'hbc-quick',onAdd:quickLine},h('span',{className:'hbc-qi','aria-hidden':'true'},'✎')))})():null;
     return h('section',{className:'hb-wb wbc is-compact wbk wbk-fixed'+(sideOn?' has-carnet':''),ref:wbRef,'aria-label':'工作台','data-hbtb-nofilter':''},
       carnet&&Zs().createPortal(carnet,cSlot),
       h('div',{className:'wbk-card wbk-card-todo',ref:todoRef},
@@ -18748,6 +18748,7 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
           if(id!==pv)setProj&&setProj(id);
           setTimeout(()=>{setArea('case');setPvTab(tab);setCaseFold(false);setAutoAdd({tab,pid:id,n:Date.now()})},id===pv?0:400)};
         return h('div',{className:'wbk-mq',role:'group','aria-label':'工地快速記錄'},
+          h(HbQuickLine,{today,day:day>today?day:today,projects,className:'wbk-mq-q',onAdd:quickLine}),
           h('label',{className:'wbk-mq-case'},h('span',null,'工地'),h('select',{ref:mqSel,value:real?pv:'',onChange:e=>{const v=e.target.value;if(v===pv)return;if(window.HB_caseCanLeave&&!window.HB_caseCanLeave()){e.target.value=pv||'';return}setProj&&setProj(v)}},
             h('option',{value:''},'選擇案件…'),act.map(p=>h('option',{key:p.id,value:p.id},p.name)))),
           h('div',{className:'wbk-mq-btns'},
@@ -18826,7 +18827,7 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
       cSide&&h(HbWbSide,{title:sideTitle,sub:kSide?'全公司・不受案件篩選影響':tpv?pvName:'全部專案',onClose:()=>setCSide(''),
         tabs:(cSide==='later'||cSide==='shop')?[['later','稍後辦 '+later.length],['shop','購物清單 '+shop.length]]:null,tab:cSide,onTab:setCSide},
         h('div',{className:'wbc wbk-sidebody'},(cSide==='later'||cSide==='shop')&&h('form',{className:'wbk-quick',onSubmit:e=>quick(cSide,e)},h('input',{name:'q',maxLength:200,placeholder:cSide==='shop'?'要買的東西':'想到要做的事，先記下來'}),h('button',{type:'submit','aria-label':'新增'},HB_wbIcon('plus',15))),sideBody)),
-      editing&&h(HbWbEditorOrCrew,{key:editing.id,initial:editing,projects,today,onClose:()=>setEditing(null),
+      editing&&h(HbWbEditorOrCrew,{key:editing.id,initial:editing,projects,today,onClose:()=>setEditing(null),onDone:()=>{const t=editing;setEditing(null);complete(t)},
         onSave:v=>{const {isNew,...task}=v;if(isNew?tk.add(task):tk.replace(task)){setEditing(null);let msg=isNew?'已新增':'已儲存';if(isNew&&compact){setCNew(task.id);if(task.due&&!HB_wbIsFollow(task)){if(task.due!==(cDay||today)){setCDay(task.due);msg+='，已切到 '+(+task.due.slice(5,7))+'/'+(+task.due.slice(8,10))}setCUp(false)}}say(msg)}},
         onDelete:v=>{if(confirm('確定刪除「'+v.title+'」？')&&tk.update(v,{deleted:true})){setEditing(null);say('已刪除')}}}),
       leadList&&h(HbLeadList,{leads,today,say,onClose:()=>setLeadList(false)}),
@@ -18858,7 +18859,7 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
       h('div',{className:'wbc wbc-full'},fullList.length===0?h('p',{className:'wbc-empty'},'沒有事項'):h('ul',{className:'wbc-list'},fullList.map(full==='open'?mixRow:full==='closed'?closedRow:followRow)),
         h('div',{className:'wb-mact',style:{padding:'12px 0 2px'}},full!=='closed'&&h('button',{type:'button',className:'wb-btn wb-btn-ghost',onClick:()=>newTask(full==='follow'?{kind:'follow',waitingFor:'',due:HB_wbAddDays(today,3)}:{})},HB_wbIcon('plus',14),full==='follow'?'新增追蹤':'新增事項'),
           h('span',{style:{flex:1}}),h('button',{type:'button',className:'wb-btn wb-btn-solid',onClick:()=>setFull('')},'完成')))),
-    editing&&h(HbWbEditorOrCrew,{key:editing.id,initial:editing,projects,today,onClose:()=>setEditing(null),
+    editing&&h(HbWbEditorOrCrew,{key:editing.id,initial:editing,projects,today,onClose:()=>setEditing(null),onDone:()=>{const t=editing;setEditing(null);complete(t)},
       onSave:v=>{const {isNew,...task}=v;if(isNew?tk.add(task):tk.replace(task)){setEditing(null);let msg=isNew?'已新增':'已儲存';if(isNew&&compact){setCNew(task.id);if(task.due&&!HB_wbIsFollow(task)){if(task.due!==(cDay||today)){setCDay(task.due);msg+='，已切到 '+(+task.due.slice(5,7))+'/'+(+task.due.slice(8,10))}setCUp(false)}}say(msg)}},
       onDelete:v=>{if(confirm('確定刪除「'+v.title+'」？')&&tk.update(v,{deleted:true})){setEditing(null);say('已刪除')}}}),
     cfList&&h(HbConfirmList,{cf,projects,pv,onClose:()=>setCfList(false),onOpen:id=>setCfOpen({id}),onNew:()=>setCfOpen({id:null,n:Date.now()})}),
@@ -19183,6 +19184,40 @@ function HB_openHandbook(projectId){
 window.HB_openHandbook=HB_openHandbook;
 function HB_isCrewTask(t){return !!t&&t.source==='auto'&&String(t.id).indexOf('crew:')===0&&!!t.sourceId}
 function HbCrewSheet({jobId,onClose}){u.useEffect(()=>{let live=true;const stop=HB_openCrewSheet({jobId},()=>{if(live)onClose()});return()=>{live=false;stop()}},[jobId]);return null}
+/* ===== 一句話記行程（2026-12-30）=====
+   「明天下午2點 豐收看磁磚」→ 日期、時間、案件自動認出來，其餘是事項名稱。認不出來就維持原樣 */
+function HB_quickParse(text,today,projects,defDay){
+  let t=String(text||'').trim(),due='',time='',end='';const raw=t,add=n=>HB_wbAddDays(today,n);
+  const cut=(re,f)=>{const m=re.exec(t);if(!m)return false;const v=f(m);if(v===false)return false;t=(t.slice(0,m.index)+' '+t.slice(m.index+m[0].length)).trim();return true};
+  const CN={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,十一:11,十二:12},pad=n=>String(n).padStart(2,'0');
+  let ap='';
+  /* 日期 */
+  cut(/大後天|後天|明天|明日|今天|今日/,m=>{due=add({大後天:3,後天:2,明天:1,明日:1,今天:0,今日:0}[m[0]])})||
+  cut(/(今|明)(早上?|晚上?)/,m=>{due=add(m[1]==='明'?1:0);ap=m[2][0]==='早'?'早上':'晚上'})||
+  cut(/(下下|下|這|本)?(?:週|周|星期|禮拜)([一二三四五六日天])(?!期)/,m=>{const w='一二三四五六日'.indexOf(m[2]==='天'?'日':m[2]),d=new Date(today+'T00:00:00Z'),n=(d.getUTCDay()+6)%7;
+    due=add(m[1]==='下'?w-n+7:m[1]==='下下'?w-n+14:m[1]?w-n:(w-n+7)%7)})||
+  cut(/(?<![\d/])(\d{1,2})(?:\/(\d{1,2})(?![\d/]|\s*[吋寸分坪片])|月(\d{1,2})[日號])/,m=>{const mo=+m[1],dd=+(m[2]||m[3]);let y=+today.slice(0,4);if(mo<1||mo>12||dd<1||dd>new Date(Date.UTC(y,mo,0)).getUTCDate())return false;
+    let v=y+'-'+pad(mo)+'-'+pad(dd);if(HB_wbDiff(v,today)<-60)v=(y+1)+v.slice(4);due=v});
+  /* 時間 */
+  const AP='(上午|早上|中午|下午|傍晚|晚上|凌晨)?\\s*',hour=(h,p)=>{p=p||ap;if(/下午|傍晚|晚上/.test(p)&&h<12)return h+12;if(p==='中午'&&h<11)return h+12;if(p==='凌晨'&&h===12)return 0;return h};
+  cut(new RegExp(AP+'(?<!\\d)(\\d{1,2})[:：](\\d{2})(?!\\d)(?:\\s*[-–~～到至]\\s*(\\d{1,2})[:：](\\d{2}))?'),m=>{const h=hour(+m[2],m[1]);if(h>23||+m[3]>59)return false;time=pad(h)+':'+m[3];if(m[4]){const e=hour(+m[4],m[1]);if(e<24&&+m[5]<60&&e*60+ +m[5]>h*60+ +m[3])end=pad(e)+':'+m[5]}})||
+  cut(new RegExp(AP+'(?<!\\d)(\\d{1,2}|十[一二]?|[一二兩三四五六七八九])點(?![位心數工收貨交])(半|(\\d{1,2})分?)?'),m=>{let h=CN[m[2]]||+m[2];if(h>23)return false;const p=m[1]||ap;h=p?hour(h,p):h>=1&&h<=6?h+12:h;const mi=m[3]==='半'?30:+(m[4]||0);if(h>23||mi>59)return false;time=pad(h)+':'+pad(mi)});
+  t=t.replace(/\s+/g,' ').replace(/^[\s,，、。.:：\-–]+|[\s,，、\-–]+$/g,'');
+  /* 案件：事項裡出現案名前兩個字，而且只對得到一案 */
+  const L=(projects||[]).filter(p=>!/^示範案件/.test(p.name||'')&&String(p.name||'').trim().length>=2),hit=a=>a.filter(p=>raw.includes(p.name.trim().slice(0,2)));
+  let c=hit(L.filter(p=>p.status!==fn[2]&&p.status!==fn[3]));if(!c.length)c=hit(L);
+  return{title:t||raw,due:due||(time?(defDay||today):''),hasDate:!!due,time,end,project:c.length===1?c[0]:null};
+}
+function HB_quickText(v,today){const n=v.due?HB_wbDiff(v.due,today):null;
+  return[v.due?(n===0?'今天 ':n===1?'明天 ':n===2?'後天 ':'')+(+v.due.slice(5,7))+'/'+(+v.due.slice(8,10))+'（'+String(HB_wbWeek(v.due)).slice(-1)+'）':'',v.time?v.time+(v.end?'–'+v.end:''):'',v.project?v.project.name:''].filter(Boolean).join('・')}
+function HbQuickLine({today,day,projects,onAdd,className,children,placeholder}){
+  const h=u.default.createElement,[q,setQ]=u.useState(''),v=q.trim()?HB_quickParse(q,today,projects,day):null;
+  return h('div',{className:'hbq'},
+    v&&h('p',{className:'hbq-see','aria-live':'polite'},h('b',null,v.title),h('span',null,HB_quickText(v,today)||'沒寫日期，會放到「稍後辦」')),
+    h('form',{className,onSubmit:e=>{e.preventDefault();if(v&&onAdd(v))setQ('')}},children,
+      h('input',{value:q,maxLength:200,enterKeyHint:'done',placeholder:placeholder||'例：明天下午2點 豐收看磁磚','aria-label':'一句話記行程',onChange:e=>setQ(e.target.value)}),
+      h('button',{type:'submit','aria-label':'加入行程'},HB_wbIcon('plus',14))));
+}
 function HbWbEditorOrCrew(props){return HB_isCrewTask(props.initial)?u.default.createElement(HbCrewSheet,{jobId:props.initial.sourceId,onClose:props.onClose}):u.default.createElement(HbWbEditor,props)}
 (function(){if(document.getElementById('hb-crewsheet-css'))return;const st=document.createElement('style');st.id='hb-crewsheet-css';st.textContent=`
 .hb-crewsheet{position:fixed;inset:0;z-index:2147483000;background:rgba(42,38,34,.45);overscroll-behavior:contain}
@@ -19200,10 +19235,13 @@ html.hb-crewsheet-on,html.hb-crewsheet-on body{overflow:hidden}
 .hb-hbookWrap{padding:18px 0 40px}
 .hb-hbookFrame{display:block;width:100%;height:calc(100dvh - 120px);min-height:640px;border:1px solid rgba(42,38,34,.12);background:#EDE5D6}
 `;document.head.appendChild(st)})();
-function HbWbEditor({initial,projects,today,onClose,onSave,onDelete}){
+function HbWbEditor({initial,projects,today,onClose,onSave,onDelete,onDone}){
   const h=u.default.createElement,[v,setV]=u.useState({...initial}),set=(k,x)=>setV(p=>({...p,[k]:x}));
   const isFollow=v.kind==='follow',auto=v.source==='auto';
+  /* 標題裡寫了日期／時間，而且時間還沒填：存檔時自動帶進欄位 */
+  const pq=!auto&&!isFollow&&!v.time&&(v.title||'').trim()&&(v.isNew||v.title!==initial.title||!initial.time)?HB_quickParse(v.title,today,projects):null,smart=pq&&(pq.time||(v.isNew&&pq.hasDate))?{...pq,due:pq.hasDate?pq.due:(v.due||today),project:v.projectId?null:pq.project}:null;
   const submit=e=>{e.preventDefault();const t=(v.title||'').trim();if(!t)return;const out={...v,title:t.slice(0,200),assignee:(v.assignee||'').trim()};
+    if(smart){out.title=smart.title;out.due=smart.due;if(smart.time)out.time=smart.time;if(smart.end)out.end=smart.end;if(smart.project)out.projectId=smart.project.id}
     if(isFollow){out.time='';out.waitingFor=(v.waitingFor||'').trim()}else{delete out.waitingFor}onSave(out)};
   const field=(label,el)=>h('label',{className:'wb-field'},h('span',null,label),el);
   return h(HbWbModal,{title:v.isNew?(isFollow?'新增追蹤':'新增事項'):(isFollow?'編輯追蹤':'編輯事項'),sub:v.isNew?'NOUVELLE ENTRÉE':'DÉTAILS',onClose},
@@ -19215,7 +19253,8 @@ function HbWbEditor({initial,projects,today,onClose,onSave,onDelete}){
         :v.category==='工班'?'這筆來自工班排程。在這裡修改只會改待辦；要改師傅提醒的日期，請到工班排程修改。'
         :v.category==='行程'?'這筆來自工程行程。在這裡修改只會改待辦；要改行程本身，請到案件的工程行程修改。'
         :'這筆是系統自動帶入的。在這裡修改只會改待辦，不會改到原本的資料。'),
-      field('事項名稱 *',h('input',{value:v.title||'',required:true,maxLength:200,autoFocus:true,onChange:e=>set('title',e.target.value)})),
+      field('事項名稱 *',h('input',{value:v.title||'',required:true,maxLength:200,autoFocus:true,placeholder:v.isNew&&!isFollow?'例：明天下午2點 豐收看磁磚':'',onChange:e=>set('title',e.target.value)})),
+      smart&&h('p',{className:'hbq-see','aria-live':'polite'},h('b',null,smart.title),h('span',null,HB_quickText(smart,today))),
       h('div',{className:'wb-grid2'},
         field('所屬專案',h('select',{value:v.projectId||'',onChange:e=>set('projectId',e.target.value)},h('option',{value:''},'公司事務'),projects.map(p=>h('option',{key:p.id,value:p.id},p.name)))),
         isFollow?field('等待誰回覆',h('input',{value:v.waitingFor||'',maxLength:60,placeholder:'例：冷氣廠商、業主',onChange:e=>set('waitingFor',e.target.value)}))
@@ -19227,6 +19266,7 @@ function HbWbEditor({initial,projects,today,onClose,onSave,onDelete}){
         !v.isNew&&h('button',{type:'button',className:'wb-btn wb-btn-ghost wb-danger',onClick:()=>onDelete(v)},auto?'從待辦移除':'刪除'),
         h('span',{style:{flex:1}}),
         h('button',{type:'button',className:'wb-btn wb-btn-ghost',onClick:onClose},'取消'),
+        !v.isNew&&!isFollow&&onDone&&h('button',{type:'button',className:'wb-btn wb-btn-line',onClick:onDone},v.done?'改回未完成':'標為完成'),
         h('button',{type:'submit',className:'wb-btn wb-btn-solid'},'儲存'))));
 }
 function HbWbFollow({task,today,onClose,onSave}){
