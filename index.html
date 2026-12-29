@@ -3845,7 +3845,7 @@ button.wb-proj:hover{background:var(--hbt-green-soft);color:var(--wb-green)}
 .wb-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .wb-seg{display:flex;background:var(--hbt-paper);border-radius:999px;padding:3px}.wb-seg button{flex:1;border:0;background:none;border-radius:999px;padding:8px 10px;font-size:13px;color:var(--hbt-ink-2)}
 .wb-seg button.on{background:var(--hbt-green);color:var(--hbt-paper)}
-.hbq-see{margin:0 0 6px;padding:6px 10px;border-left:2px solid #2E4A3C;background:#F2EFE8;font-size:14px;line-height:1.5;color:#2A2622}.hbq-see b{display:block;font-weight:500;overflow-wrap:anywhere}.hbq-see span{color:#2E4A3C;font-size:13px}
+.hbq-see{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 14px;margin:0 0 6px;padding:8px 10px;border-left:2px solid #2E4A3C;background:#F2EFE8;font-size:14px;line-height:1.5;color:#2A2622}.hbq-see div{display:flex;gap:8px;min-width:0}.hbq-see div:nth-child(-n+2){white-space:nowrap}.hbq-see div:nth-child(n+3){grid-column:1/-1}.wb-grid2.is-todo>*{min-width:0}.wb-grid2.is-todo input{min-width:0;max-width:100%;box-sizing:border-box}@media(max-width:680px){.wb-form .wb-grid2.is-todo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 10px}.wb-grid2.is-todo>:first-child{grid-column:1/-1}}@media(min-width:681px){.wb-grid2.is-todo>:first-child{grid-column:1/-1}}.hbq-see dt{flex:none;color:#6F675B;font-size:13px;line-height:21px}.hbq-see dd{margin:0;min-width:0;overflow-wrap:anywhere;color:#2E4A3C;font-weight:500}.hbq-see dd.is-no{color:#6F675B;font-weight:400}
 .wb-mact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px}
 .wb-fsum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--hbt-ink-2)}
 .wb-log{list-style:none;margin:0;padding:8px 12px;background:var(--hbt-paper);border-radius:8px;display:flex;flex-direction:column;gap:5px;font-size:12px;max-height:150px;overflow:auto}
@@ -14446,12 +14446,15 @@ const HB_LIB_CSS=`
       .hb-wb .wbk-pts .wbk-pt-more.on{border-style:solid!important;background:#F2EFE8!important}
       .hb-wb .wbk-pts .wbk-pt-sm{width:84px}
       .wbk-mq{display:none}
+      .wbk-mq-q{display:flex;align-items:center;height:46px;border:1px solid #2E4A3C;border-radius:8px;background:#fff;overflow:hidden}
+      .wbk-mq-q input{flex:1;min-width:0;height:100%;border:0!important;outline:0!important;background:none!important;box-shadow:none!important;font:inherit;font-size:16px!important;padding:0 12px!important;color:#1C1B18}
+      .wbk-mq-q:focus-within{box-shadow:0 0 0 2px rgba(46,74,60,.22)}
+      .hb-wb .wbk-mq-q button,.hbc .wbk-mq-q button{flex:none;width:46px;height:100%;border:0;border-radius:0;background:#2E4A3C;color:#F2EFE8;display:grid;place-items:center;padding:0;cursor:pointer}
+      .hbc .wbk-mq-q{height:42px}.hbc .wbk-mq-q input{font-size:14px!important;padding:0 10px!important}.hbc .wbk-mq-q button{width:40px}
+      .hbq-tab{display:none;margin:10px 0}@media(min-width:681px){.hbq-tab{display:block}}
       @media (max-width:680px){
         .wbk-mq{display:block;margin:10px 0 4px;padding:12px;border:1px solid #D9CFBD;border-radius:8px;background:#FBF8F2}
         .wbk-mq .hbq{margin-bottom:10px}
-        .wbk-mq-q{display:flex;align-items:center;height:46px;border:1px solid #2E4A3C;border-radius:8px;background:#fff;overflow:hidden}
-        .wbk-mq-q input{flex:1;min-width:0;height:100%;border:0!important;outline:0;background:none!important;box-shadow:none!important;font:inherit;font-size:16px!important;padding:0 12px!important;color:#1C1B18}
-        .hb-wb .wbk-mq .wbk-mq-q button{flex:none;width:46px;height:100%;border:0;border-radius:0;background:#2E4A3C;color:#F2EFE8;display:grid;place-items:center;padding:0}
         .wbk-mq-case{display:flex;align-items:center;gap:10px;margin-bottom:10px}
         .wbk-mq-case span{font-size:13px;color:#6F675B;letter-spacing:.08em;flex:none}
         .wbk-mq-case select{flex:1;min-width:0;height:42px;border:1px solid #D9CFBD;border-radius:8px;background:#fff;font:inherit;font-size:16px;padding:0 10px;color:#1C1B18}
@@ -17537,7 +17540,7 @@ function HB_useToday(projects,enabled=true){
   const demoIds=new Set((projects||[]).filter(p=>/^示範案件/.test(p.name||'')).map(p=>p.id)),hideDemo=(projects||[]).some(p=>!demoIds.has(p.id));
   const all=[...payload.manual,...auto.map(t=>({...t,...payload.overrides[t.id]}))]
     .filter(t=>t&&t.id&&!t.deleted&&!(hideDemo&&demoIds.has(t.projectId)))
-    .map(t=>({...t,projectName:names.get(t.projectId)||t.projectName||'公司事務'}));
+    .map(t=>({...t,projectName:t.place?[names.get(t.projectId),t.place].filter(Boolean).join('・'):names.get(t.projectId)||t.projectName||'公司事務'}));
   /* 工班項目打勾＝工班排程「已完成」（不再提醒師傅）；取消打勾＝改回「預定」 */
   const crewSync=(task,patch)=>{if(String(task&&task.id).indexOf('crew:')===0&&task.sourceId&&patch&&'done' in patch&&!!patch.done!==!!task.done)
     q.from('hb_crew_jobs').update({status:patch.done?'done':'planned'}).eq('id',task.sourceId).then(r=>{if(r.error){console.warn(r.error);setError('工班排程狀態沒有同步成功：'+r.error.message)}})};
@@ -18397,8 +18400,8 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
   const undoDone=()=>{const x=undo;if(!x)return;setUndo(null);const t=all.find(y=>y.id===x.id);if(!t)return;const p=tk.updateWith(t,()=>({done:false,completedAt:null}));if(p)p.then(ok=>say(ok?'已復原為未完成':'復原失敗，請再試一次'));else say('復原失敗，請再試一次')};
   const newTask=extra=>setEditing({id:crypto.randomUUID(),title:'',projectId:pv&&pv!=='__co'?pv:'',assignee:'',due:today,time:'',category:'一般',note:'',urgent:false,source:'manual',isNew:true,...extra});
   u.useEffect(()=>{if(!compact)return;window.HB_wbNewTask=newTask;return()=>{if(window.HB_wbNewTask===newTask)delete window.HB_wbNewTask}});
-  const quickLine=v=>{const ok=tk.add({id:crypto.randomUUID(),title:v.title,projectId:v.project?v.project.id:(pv&&pv!=='__co'?pv:''),assignee:'',due:v.due,time:v.time,...(v.end?{end:v.end}:{}),category:'一般',note:'',urgent:false,source:'manual'});
-    if(ok)say(v.due?'已排到 '+HB_quickText({...v,project:null},today):'已加入稍後辦');return ok};
+  const quickLine=v=>{const ok=tk.add({id:crypto.randomUUID(),title:v.title,projectId:v.project?v.project.id:(pv&&pv!=='__co'?pv:''),assignee:'',due:v.due,time:v.time,...(v.end?{end:v.end}:{}),...(v.place?{place:v.place,...(v.project?{}:{projectName:v.place})}:{}),category:'一般',note:'',urgent:false,source:'manual'});
+    if(ok)say(v.due?'已排到 '+HB_quickText({due:v.due,time:v.time,end:v.end},today):'已加入稍後辦');return ok};
   const projName=t=>h('small',{className:'wbc-proj'},t.projectName);
   const dueBadge=t=>{if(!t.due)return h('span',{className:'wbc-badge wbc-b-soft'},'未排期');const d=HB_wbDiff(t.due,today);
     if(d<0)return h('span',{className:'wbc-badge wbc-b-late'},'逾期'+(d<-1?' '+(-d)+' 天':''));if(d===0)return h('span',{className:'wbc-badge wbc-b-today'},'今日到期');
@@ -18689,6 +18692,7 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
           h('button',{type:'button',className:'hbc-crew hbc-owner',title:'產生業主看的工班日程圖，傳 LINE 給業主',onClick:()=>HB_openOwnerSchedule(pvReal?pv:'')},'業主日程'),
           h('button',{type:'button',className:'hbc-crew hbc-owner',title:'交屋保養手冊（選案件自動帶入材料、工班）',onClick:()=>HB_openHandbook(pvReal?pv:'')},'交屋手冊'),
           h('button',{type:'button',className:'hbc-add','aria-label':'新增事項',title:'新增事項',onClick:()=>newTask({due:day})},HB_wbIcon('plus',15))),
+        h(HbQuickLine,{today,day:day>today?day:today,projects,className:'wbk-mq-q',onAdd:quickLine}),
         h('div',{className:'hbc-daterow'},
           h('span',{className:'hbc-date'},(d0.getMonth()+1)+'月'+pad(d0.getDate())+'日',h('span',null,HB_wbWeek(day).replace('週','星期'))),
           !isToday&&h('button',{type:'button',className:'hbc-link',onClick:()=>{setCDay(today);setCGapOpen(null)}},'回今天'),
@@ -18715,7 +18719,7 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
             h('button',{type:'button',className:'hbc-chip'+(leadLate?' is-late':''),onClick:()=>setLeadList(true),title:'簽約前的客戶詢問與下次聯絡日'},'客戶詢問',h('b',null,leadN)),
             h('button',{type:'button',className:'hbc-chip',onClick:()=>setCSide(later.length||!shop.length?'later':'shop'),title:'稍後辦與購物清單'},'稍後辦',h('b',null,later.length+shop.length))),
           h('button',{type:'button',className:'hbc-link',onClick:()=>setCSide(cUp?'up':'tl'),title:cUp?'完整 7 天行程':'完整時間軸、排空檔、iPhone 行事曆'},'全部',HB_wbIcon('arrow',12))),
-        h(HbQuickLine,{today,day:day>today?day:today,projects,className:'hbc-quick',onAdd:quickLine},h('span',{className:'hbc-qi','aria-hidden':'true'},'✎')))})():null;
+        )})():null;
     return h('section',{className:'hb-wb wbc is-compact wbk wbk-fixed'+(sideOn?' has-carnet':''),ref:wbRef,'aria-label':'工作台','data-hbtb-nofilter':''},
       carnet&&Zs().createPortal(carnet,cSlot),
       h('div',{className:'wbk-card wbk-card-todo',ref:todoRef},
@@ -18747,7 +18751,7 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
         window.HB_quickAdd=async tab=>{const id=await HB_sheet(act.slice().sort((a,b)=>(b.id===pv)-(a.id===pv)).map(p=>({label:p.name,value:p.id})));if(!id)return;
           if(id!==pv)setProj&&setProj(id);
           setTimeout(()=>{setArea('case');setPvTab(tab);setCaseFold(false);setAutoAdd({tab,pid:id,n:Date.now()})},id===pv?0:400)};
-        return h('div',{className:'wbk-mq',role:'group','aria-label':'工地快速記錄'},
+        return h(u.default.Fragment,null,!sideOn&&h(HbQuickLine,{today,day:day>today?day:today,projects,className:'wbk-mq-q',wrap:'hbq-tab',onAdd:quickLine}),h('div',{className:'wbk-mq',role:'group','aria-label':'工地快速記錄'},
           h(HbQuickLine,{today,day:day>today?day:today,projects,className:'wbk-mq-q',onAdd:quickLine}),
           h('label',{className:'wbk-mq-case'},h('span',null,'工地'),h('select',{ref:mqSel,value:real?pv:'',onChange:e=>{const v=e.target.value;if(v===pv)return;if(window.HB_caseCanLeave&&!window.HB_caseCanLeave()){e.target.value=pv||'';return}setProj&&setProj(v)}},
             h('option',{value:''},'選擇案件…'),act.map(p=>h('option',{key:p.id,value:p.id},p.name)))),
@@ -18762,7 +18766,7 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
               h('label',{className:'wbk-shots-more'},HB_wbIcon('camera',18),h('span',null,'再拍一張'),h('input',{type:'file',accept:'image/*',capture:'environment',hidden:true,onChange:e=>{const fl=e.target.files;shotAdd(fl);e.target.value=''}})),
               h('label',{className:'wbk-shots-more'},HB_wbIcon('plus',16),h('span',null,'從相簿加'),h('input',{type:'file',accept:'image/*',multiple:true,hidden:true,onChange:e=>{const fl=e.target.files;shotAdd(fl);e.target.value=''}})),
               h('button',{type:'button',className:'wbk-shots-cancel',onClick:()=>{if(confirm('放棄這 '+shots.length+' 張照片？'))shotClear()}},'取消'),
-              h('button',{type:'button',className:'wbk-shots-go',onClick:()=>{const fs=shots.map(x=>x.f);shotClear();inboxAdd(fs,real?pv:'')}},'上傳 '+shots.length+' 張'))))})(),
+              h('button',{type:'button',className:'wbk-shots-go',onClick:()=>{const fs=shots.map(x=>x.f);shotClear();inboxAdd(fs,real?pv:'')}},'上傳 '+shots.length+' 張')))))})(),
       h('div',{className:'wbk-kpis',role:'group','aria-label':'全公司數字總覽'},
         kpi('逾期事項',kLateList.length,()=>setCSide('kLate'),true,'查看全公司逾期事項'),
         kpi('本週工地',kWeekList.length,()=>setCSide('kWeek'),false,'查看本週工地排程'),
@@ -19205,17 +19209,30 @@ function HB_quickParse(text,today,projects,defDay){
   t=t.replace(/\s+/g,' ').replace(/^[\s,，、。.:：\-–]+|[\s,，、\-–]+$/g,'');
   /* 案件：事項裡出現案名前兩個字，而且只對得到一案 */
   const L=(projects||[]).filter(p=>!/^示範案件/.test(p.name||'')&&String(p.name||'').trim().length>=2),hit=a=>a.filter(p=>raw.includes(p.name.trim().slice(0,2)));
-  let c=hit(L.filter(p=>p.status!==fn[2]&&p.status!==fn[3]));if(!c.length)c=hit(L);
-  return{title:t||raw,due:due||(time?(defDay||today):''),hasDate:!!due,time,end,project:c.length===1?c[0]:null};
+  let c=hit(L);
+  if(c.length>1){const k=c.filter(p=>{const x=p.name.trim().replace(/\s/g,'');return raw.replace(/\s/g,'').includes(x.slice(0,3))||new RegExp(x[2]+'(公館|小姐|先生|太太|宅)').test(raw)});c=k.length?k:c.filter(p=>p.status!==fn[2]&&p.status!==fn[3])}
+  /* 地點：①「在／到／去＋地方」②路名、門牌 ③鄉鎮名。案名本身就是地點時不重複記 */
+  let place='';const V='看|量|開會|開工|會議|見面|碰面|討論|拿|買|丈量|簽約|驗收|會勘|場勘|勘查|對圖|挑|選|找|跟|和|監工|吃|喝|領|送|交|收|處理|付|確認|談|拍|安裝|施工|估價|報價|聊|上課|參加|辦|載|搬|清|修|貼|點交|進場|集合|取|訂|裝|客戶|業主|師傅';
+  let m=new RegExp('(?:約在|(?<![現正實存不還])在|(?:^|\\s)(?:到|去|@|地點[:：]?|地址[:：]?))\\s*(?!貨|期|款|年|場|府|家|哪|'+V+')([\\u4e00-\\u9fffA-Za-z0-9\\-]{2,24}?)(?='+V+'|[\\s,，、。]|$)').exec(t);
+  if(m){const all=c.length===1&&c[0].name.replace(/\s/g,'').includes(m[1]);if(!all)place=m[1];const x=(t.slice(0,m.index)+t.slice(m.index+m[0].length)).trim();if(x)t=x}
+  else if((m=/(?:^|[\s看量到去找拿跟約])((?:[\u4e00-\u9fff]{2,3}[縣市])?(?:[\u4e00-\u9fff]{1,3}[鄉鎮市區])?(?![\u4e00-\u9fff]*(?:線|電|網|迴|回|管|水|走|通|油|馬|氣)路)[\u4e00-\u9fff]{1,5}?(?:路|街|大道)(?:[一二三四五六七八九十\d]段)?(?:\d+巷)?(?:\d+弄)?(?:\d+(?:-\d+)?號)?(?:\d+(?:樓|[Ff]))?(?:-\d+)?)/.exec(t))&&!(c.length===1&&c[0].name.includes(m[1]))){
+    place=m[1];const i=t.indexOf(m[1]),x=(t.slice(0,i)+t.slice(i+m[1].length)).trim();if(x.length>1)t=x}
+  else if(c.length!==1&&(m=/(新港|大林|民雄|太保|朴子|水上|中埔|竹崎|梅山|番路|大埔|阿里山|布袋|東石|義竹|鹿草|六腳|溪口|灣橋|西螺|斗六|斗南|虎尾|北港|土庫|古坑|大埤|莿桐|林內|二崙|崙背|麥寮|褒忠|台西|元長|四湖|口湖|水林|雲林|嘉義|彰化|員林|台中|臺中|台南|臺南|新營|柳營|後壁|白河|高雄|台北|臺北|桃園|新竹)/.exec(t))){
+    place=m[1];if(t.indexOf(m[1])===0&&t.length>m[1].length+1)t=t.slice(m[1].length).trim()}
+  t=t.replace(/^[\s,，、。.:：\-–]+|[\s,，、\-–]+$/g,'');
+  return{title:t||raw,due:due||(time?(defDay||today):''),hasDate:!!due,time,end,project:c.length===1?c[0]:null,place};
 }
+function HB_quickWhere(v){return[v.project?v.project.name:'',v.place].filter(Boolean).join('・')}
+function HbQuickSee({v,today}){const h=u.default.createElement,row=(k,x,no)=>h('div',{key:k},h('dt',null,k),h('dd',{className:x?'':'is-no'},x||no));
+  return h('dl',{className:'hbq-see','aria-live':'polite'},row('日期',HB_quickText({due:v.due},today),'稍後辦'),row('時間',v.time?v.time+(v.end?'–'+v.end:''):'',v.due?'整天':'－'),row('事項',v.title),row('地點',HB_quickWhere(v),'－'))}
 function HB_quickText(v,today){const n=v.due?HB_wbDiff(v.due,today):null;
-  return[v.due?(n===0?'今天 ':n===1?'明天 ':n===2?'後天 ':'')+(+v.due.slice(5,7))+'/'+(+v.due.slice(8,10))+'（'+String(HB_wbWeek(v.due)).slice(-1)+'）':'',v.time?v.time+(v.end?'–'+v.end:''):'',v.project?v.project.name:''].filter(Boolean).join('・')}
-function HbQuickLine({today,day,projects,onAdd,className,children,placeholder}){
+  return[v.due?(n===0?'今天 ':n===1?'明天 ':n===2?'後天 ':'')+(+v.due.slice(5,7))+'/'+(+v.due.slice(8,10))+'（'+String(HB_wbWeek(v.due)).slice(-1)+'）':'',v.time?v.time+(v.end?'–'+v.end:''):'',HB_quickWhere(v)].filter(Boolean).join('・')}
+function HbQuickLine({today,day,projects,onAdd,className,wrap,placeholder}){
   const h=u.default.createElement,[q,setQ]=u.useState(''),v=q.trim()?HB_quickParse(q,today,projects,day):null;
-  return h('div',{className:'hbq'},
-    v&&h('p',{className:'hbq-see','aria-live':'polite'},h('b',null,v.title),h('span',null,HB_quickText(v,today)||'沒寫日期，會放到「稍後辦」')),
-    h('form',{className,onSubmit:e=>{e.preventDefault();if(v&&onAdd(v))setQ('')}},children,
-      h('input',{value:q,maxLength:200,enterKeyHint:'done',placeholder:placeholder||'例：明天下午2點 豐收看磁磚','aria-label':'一句話記行程',onChange:e=>setQ(e.target.value)}),
+  return h('div',{className:'hbq'+(wrap?' '+wrap:'')},
+    v&&h(HbQuickSee,{v,today}),
+    h('form',{className,onSubmit:e=>{e.preventDefault();if(v&&onAdd(v))setQ('')}},
+      h('input',{value:q,maxLength:200,enterKeyHint:'done',placeholder:placeholder||'例：明天下午2點 在台中看磁磚','aria-label':'一句話記行程',onChange:e=>setQ(e.target.value)}),
       h('button',{type:'submit','aria-label':'加入行程'},HB_wbIcon('plus',14))));
 }
 function HbWbEditorOrCrew(props){return HB_isCrewTask(props.initial)?u.default.createElement(HbCrewSheet,{jobId:props.initial.sourceId,onClose:props.onClose}):u.default.createElement(HbWbEditor,props)}
@@ -19239,9 +19256,10 @@ function HbWbEditor({initial,projects,today,onClose,onSave,onDelete,onDone}){
   const h=u.default.createElement,[v,setV]=u.useState({...initial}),set=(k,x)=>setV(p=>({...p,[k]:x}));
   const isFollow=v.kind==='follow',auto=v.source==='auto';
   /* 標題裡寫了日期／時間，而且時間還沒填：存檔時自動帶進欄位 */
-  const pq=!auto&&!isFollow&&!v.time&&(v.title||'').trim()&&(v.isNew||v.title!==initial.title||!initial.time)?HB_quickParse(v.title,today,projects):null,smart=pq&&(pq.time||(v.isNew&&pq.hasDate))?{...pq,due:pq.hasDate?pq.due:(v.due||today),project:v.projectId?null:pq.project}:null;
+  const pq=!auto&&!isFollow&&!v.time&&(v.title||'').trim()&&(v.isNew||v.title!==initial.title||!initial.time)?HB_quickParse(v.title,today,projects):null,smart=pq&&(pq.time||(v.isNew&&pq.hasDate))?{...pq,due:pq.hasDate?pq.due:(v.due||today),project:v.projectId?null:pq.project,place:(v.place||'').trim()||pq.place}:null;
   const submit=e=>{e.preventDefault();const t=(v.title||'').trim();if(!t)return;const out={...v,title:t.slice(0,200),assignee:(v.assignee||'').trim()};
-    if(smart){out.title=smart.title;out.due=smart.due;if(smart.time)out.time=smart.time;if(smart.end)out.end=smart.end;if(smart.project)out.projectId=smart.project.id}
+    if(smart){out.title=smart.title;out.due=smart.due;if(smart.time)out.time=smart.time;if(smart.end)out.end=smart.end;if(smart.project)out.projectId=smart.project.id;if(smart.place)out.place=smart.place}
+    if(!auto&&!isFollow){out.place=(out.place||'').trim();out.projectName=out.projectId?((projects.find(p=>p.id===out.projectId)||{}).name||''):out.place;if(!out.place)delete out.place}
     if(isFollow){out.time='';out.waitingFor=(v.waitingFor||'').trim()}else{delete out.waitingFor}onSave(out)};
   const field=(label,el)=>h('label',{className:'wb-field'},h('span',null,label),el);
   return h(HbWbModal,{title:v.isNew?(isFollow?'新增追蹤':'新增事項'):(isFollow?'編輯追蹤':'編輯事項'),sub:v.isNew?'NOUVELLE ENTRÉE':'DÉTAILS',onClose},
@@ -19253,14 +19271,15 @@ function HbWbEditor({initial,projects,today,onClose,onSave,onDelete,onDone}){
         :v.category==='工班'?'這筆來自工班排程。在這裡修改只會改待辦；要改師傅提醒的日期，請到工班排程修改。'
         :v.category==='行程'?'這筆來自工程行程。在這裡修改只會改待辦；要改行程本身，請到案件的工程行程修改。'
         :'這筆是系統自動帶入的。在這裡修改只會改待辦，不會改到原本的資料。'),
-      field('事項名稱 *',h('input',{value:v.title||'',required:true,maxLength:200,autoFocus:true,placeholder:v.isNew&&!isFollow?'例：明天下午2點 豐收看磁磚':'',onChange:e=>set('title',e.target.value)})),
-      smart&&h('p',{className:'hbq-see','aria-live':'polite'},h('b',null,smart.title),h('span',null,HB_quickText(smart,today))),
-      h('div',{className:'wb-grid2'},
+      field('事項名稱 *',h('input',{value:v.title||'',required:true,maxLength:200,autoFocus:true,placeholder:v.isNew&&!isFollow?'例：明天下午2點 在台中看磁磚':'',onChange:e=>set('title',e.target.value)})),
+      smart&&h(HbQuickSee,{v:smart,today}),
+      h('div',{className:'wb-grid2'+(isFollow||auto?'':' is-todo')},
         field('所屬專案',h('select',{value:v.projectId||'',onChange:e=>set('projectId',e.target.value)},h('option',{value:''},'公司事務'),projects.map(p=>h('option',{key:p.id,value:p.id},p.name)))),
         isFollow?field('等待誰回覆',h('input',{value:v.waitingFor||'',maxLength:60,placeholder:'例：冷氣廠商、業主',onChange:e=>set('waitingFor',e.target.value)}))
           :field('負責人',h('input',{value:v.assignee||'',maxLength:60,onChange:e=>set('assignee',e.target.value)})),
-        field(isFollow?'下次追蹤日':'日期（空白＝稍後辦）',h('input',{type:'date',value:v.due||'',onChange:e=>set('due',e.target.value)})),
-        !isFollow&&field('時間（有時間會排進今日安排）',h('input',{type:'time',value:v.time||'',onChange:e=>set('time',e.target.value)}))),
+        !isFollow&&!auto&&field('地點',h('input',{value:v.place||'',maxLength:60,placeholder:'例：台中、民生南路',onChange:e=>set('place',e.target.value)})),
+        field(isFollow?'下次追蹤日':'日期',h('input',{type:'date',value:v.due||'',onChange:e=>set('due',e.target.value)})),
+        !isFollow&&field('時間',h('input',{type:'time',value:v.time||'',onChange:e=>set('time',e.target.value)}))),
       field('備註',h('textarea',{rows:2,value:v.note||'',maxLength:500,onChange:e=>set('note',e.target.value)})),
       h('div',{className:'wb-mact'},
         !v.isNew&&h('button',{type:'button',className:'wb-btn wb-btn-ghost wb-danger',onClick:()=>onDelete(v)},auto?'從待辦移除':'刪除'),
