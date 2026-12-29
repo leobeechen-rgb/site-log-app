@@ -13481,7 +13481,7 @@ function HbLedgerHub({onBack,notify,projects}){
   let load=async()=>{setErr("");
     try{let rs=await Promise.all([q.from("sitelog_receipts").select("id,client_name,site_address,receipt_date,periods,project_id,created_at"),q.from("sitelog_vendor_receipts").select("id,vendor_name,site_location,amount,receipt_date,project_id,created_at"),q.from("sitelog_expenses").select("*").order("spent_on",{ascending:!1})]);
       let bad=rs.find(r=>r.error);if(bad)throw bad.error;setD(rs.map(r=>r.data||[]))}catch(e){setErr("帳目讀不到："+(e.message||e))}};
-  (0,u.useEffect)(()=>{load()},[]);
+  (0,u.useEffect)(()=>{load();let nw=()=>{if(window.__hbLedNew){window.__hbLedNew=0;setForm({projectId:""})}};nw();window.addEventListener("hb-led-new",nw);return()=>window.removeEventListener("hb-led-new",nw)},[]);
   let projs=(projects||[]).filter(p=>!/^示範案件/.test(p.name||""));
   let rows=(0,u.useMemo)(()=>d?HB_ledRows(d[0],d[1],d[2],projects):[],[d,projects]);
   let now=HB_ledDay().slice(0,7),mv=n=>{let[y,m]=mon.split("-").map(Number),t=new Date(Date.UTC(y,m-1+n,1));setMon(t.toISOString().slice(0,7))};
@@ -18743,6 +18743,10 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
         const need=()=>{caseSay('請先選擇案件');try{mqSel.current&&mqSel.current.focus()}catch{}};
         const go=tab=>{if(!real)return need();setArea('case');setPvTab(tab);setCaseFold(false);setAutoAdd({tab,pid:pv,n:Date.now()});
           setTimeout(()=>{const el=workRef.current;if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},60)};
+        /* 桌面小工具「記缺失／材料進場」：先選案件，再直接打開新增表單 */
+        window.HB_quickAdd=async tab=>{const id=await HB_sheet(act.slice().sort((a,b)=>(b.id===pv)-(a.id===pv)).map(p=>({label:p.name,value:p.id})));if(!id)return;
+          if(id!==pv)setProj&&setProj(id);
+          setTimeout(()=>{setArea('case');setPvTab(tab);setCaseFold(false);setAutoAdd({tab,pid:id,n:Date.now()})},id===pv?0:400)};
         return h('div',{className:'wbk-mq',role:'group','aria-label':'工地快速記錄'},
           h('label',{className:'wbk-mq-case'},h('span',null,'工地'),h('select',{ref:mqSel,value:real?pv:'',onChange:e=>{const v=e.target.value;if(v===pv)return;if(window.HB_caseCanLeave&&!window.HB_caseCanLeave()){e.target.value=pv||'';return}setProj&&setProj(v)}},
             h('option',{value:''},'選擇案件…'),act.map(p=>h('option',{key:p.id,value:p.id},p.name)))),
@@ -19272,6 +19276,12 @@ function Gy(){let[l,t]=(0,u.useState)(!0),[e,n]=(0,u.useState)(!1),[a,i]=(0,u.us
     if(t.view){f(t.view);return!0}
     if(t.project&&a.some(x=>x.id===t.project)){r(t.project);hbSetOpenTab("overview");hbSetNavN(x=>x+1);f("detail");return!0}
     f("home");return!0};
+  /* App 桌面小工具的按鈕：回傳 done＝已打開，wait＝畫面還沒好、稍後再叫一次 */
+  window.HB_quickGo=k=>{if(l)return"wait";
+    if(k==="expense"){if(document.querySelector(".hb-casemodal"))return"done";window.__hbLedNew=1;if(o==="ledger")window.dispatchEvent(new CustomEvent("hb-led-new"));else f("ledger");return"done"}
+    let tab={defect:"defects",material:"materials"}[k];if(!tab||document.querySelector(".hb-casemodal"))return"done";
+    if(!document.querySelector(".wbk-mq")||!window.HB_quickAdd){if(o!=="home")f("home");return"wait"}
+    window.HB_quickAdd(tab);return"done"};
   window.HB_navPending=async()=>{let id="";try{id=sessionStorage.getItem("hb_pending_nid")||""}catch{}if(!id||l)return;
     try{sessionStorage.removeItem("hb_pending_nid")}catch{}
     try{let{data,error}=await q.rpc("hb_notif_get",{p_id:id});if(error||!data||!data.length){g("這則通知已無法開啟");return}
