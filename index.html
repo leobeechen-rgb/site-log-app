@@ -9368,6 +9368,27 @@ var HB_PAY_CSS=`.wb-modal:has(.hbpay){width:min(760px,calc(100vw - 24px))}
 .hbpay-msg{margin-top:10px}.hbpay-msg textarea{width:100%;min-height:92px;border:1px solid #CFC3AE;border-radius:4px;background:#FFFDF9;padding:10px;font:inherit;font-size:15px;line-height:1.7;resize:vertical}
 .hbpay-msg div{display:flex;gap:8px;margin-top:6px;align-items:center}.wb-modal .hbpay-msg .skip{border:0;margin-left:auto;color:#6A6056;padding:0 4px}
 @media (max-width:680px){.hbpay{padding:12px 16px 16px}.hbpay-sum b{font-size:18px}.hbpay-r{grid-template-columns:minmax(0,1fr) auto}.hbpay-m{grid-column:2;grid-row:1}.hbpay-d{grid-column:1/-1}.hbpay-d input{font-size:16px;min-height:44px}.hbpay-a{grid-column:1/-1}.wb-modal .hbpay-a button,.wb-modal .hbpay-msg button{flex:1;min-height:44px}.wb-modal .hbpay-msg .skip{flex:none}.hbpay-msg textarea{font-size:16px}}`;
+/* ---------- 早報（2026-12-31）：今天、逾期、還沒收的款；每天早上 7 點由資料庫排程 hb_morning_brief 推播 ---------- */
+var HB_BRIEF_CSS=`.wb-modal:has(.hbbr){width:min(560px,calc(100vw - 24px))}
+.hbbr{padding:6px 20px 22px;color:#2A2622}.hbbr h4{margin:18px 0 2px;font-size:15px;font-weight:500;color:#2E4A3C}.hbbr h4.late{color:#A33A2A}
+.hbbr ul{list-style:none;margin:0;padding:0}.hbbr li{border-top:1px solid #E4DACA}
+.wb-modal .hbbr li button{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;min-height:50px;padding:8px 0;border:0;border-radius:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.hbbr .d{font-size:15px;color:#6A6056;font-variant-numeric:tabular-nums}.hbbr b{font-size:16px;font-weight:500;line-height:1.5;overflow-wrap:anywhere}.hbbr small{display:block;font-size:13px;color:#6A6056;line-height:1.5}
+.hbbr .m{text-align:right;font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}.hbbr .m small.late{color:#A33A2A}
+.hbbr p{margin:0;border-top:1px solid #E4DACA;padding:12px 0;font-size:15px;color:#6A6056}`;
+function HbBrief({all,today,pays,ready,onOpen,onPay,onClose}){
+  let C=u.default.createElement,md=d=>(+d.slice(5,7))+"/"+(+d.slice(8,10)),tm=t=>t.time||((/^(\d{1,2}:\d{2})/.exec(t.title||"")||[])[1]||""),nm=t=>t.time?t.title:String(t.title||"").replace(/^\d{1,2}:\d{2}\s*/,"")||t.title,key=t=>tm(t).padStart(5,"0");
+  let L=all.filter(t=>!t.done&&t.due&&String(t.id).indexOf("pay:")!==0),now=L.filter(t=>HB_wbOnDate(t,today)).sort((a,b)=>(tm(a)?0:1)-(tm(b)?0:1)||key(a).localeCompare(key(b)));
+  let late=L.filter(t=>t.due<today&&!HB_wbIsAgenda(t)&&!HB_wbOnDate(t,today)).sort((a,b)=>b.due.localeCompare(a.due));
+  let row=(t,d)=>C("li",{key:t.id},C("button",{type:"button",onClick:()=>onOpen(t)},C("span",{className:"d"},d),C("span",null,C("b",null,nm(t)),t.projectName&&t.projectName!=="公司事務"||t.dueEnd&&t.dueEnd>today?C("small",null,[t.projectName!=="公司事務"&&t.projectName,t.dueEnd&&t.dueEnd>today&&"到 "+md(t.dueEnd)].filter(Boolean).join("・")):null)));
+  let wait=C("p",null,"讀取中…");
+  return C(HbWbModal,{title:md(today)+" "+HB_wbWeek(today)+" 早報",sub:"BULLETIN",onClose},C("style",null,HB_BRIEF_CSS),C("div",{className:"hbbr"},
+    C("h4",null,"今天"+(now.length?" "+now.length+" 件":"")),!ready&&!now.length?wait:now.length?C("ul",null,now.map(t=>row(t,tm(t)||"整天"))):C("p",null,"今天沒有排事情"),
+    late.length?C(u.default.Fragment,null,C("h4",{className:"late"},"逾期 "+late.length+" 件"),C("ul",null,late.map(t=>row(t,md(t.due))))):null,
+    C("h4",null,"還沒收的款"),pays.error?C("p",null,pays.error):!pays.ready?wait:pays.rows.length?C("ul",null,pays.rows.map(x=>{let n=x.due?HB_wbDiff(x.due,today):null;
+      return C("li",{key:x.key},C("button",{type:"button",onClick:onPay},C("span",{className:"d"},x.due?md(x.due):"未排"),C("span",null,C("b",null,x.projName),C("small",null,x.name)),
+        C("span",{className:"m"},x.amount!=null?HB_money(x.amount):"",C("small",{className:n!=null&&n<=0?"late":""},n==null?"還沒排日期":n<0?"已過 "+(-n)+" 天":n===0?"今天到期":"還有 "+n+" 天"))))})):C("p",null,"目前沒有待收款項")));
+}
 function HbPayList({pays,today,onClose,onReceipt,say}){
   let C=u.default.createElement,[open,setOpen]=(0,u.useState)(""),[msg,setMsg]=(0,u.useState)(""),[busy,setBusy]=(0,u.useState)(""),[err,setErr]=(0,u.useState)("");
   let L=pays.rows,md=d=>(+d.slice(5,7))+"/"+(+d.slice(8,10)),lim=HB_wbAddDays(today,7),sum=a=>HB_money(a.reduce((n,x)=>n+(x.amount||0),0));
@@ -17613,7 +17634,7 @@ function HB_wbOpenTask(t){return !t.done&&!HB_wbIsFollow(t)&&!HB_wbIsAgenda(t)}
 function HB_wbOpenFollow(t){return !t.done&&HB_wbIsFollow(t)}
 function HB_wbProjectCounts(all){const m={};all.forEach(t=>{if(!t.projectId)return;const c=m[t.projectId]||(m[t.projectId]={open:0,follow:0});if(HB_wbOpenTask(t))c.open++;else if(HB_wbOpenFollow(t))c.follow++});return m}
 /* ===== 業主更新通知：站內通知中心（資料在 Supabase，已讀依帳號同步） ===== */
-const HB_NOTIF_KIND={client_info:{label:'客戶資料',act:'查看更新'},upload:{label:'參考照片／檔案',act:'查看檔案'},comment:{label:'留言',act:'查看回覆'},confirm:{label:'確認結果',act:'查看回覆'},booking:{label:'客戶預約',act:'查看預約'},lead:{label:'新客戶資料',act:'查看資料'},payment:{label:'匯款回報',act:'開收據'}};
+const HB_NOTIF_KIND={client_info:{label:'客戶資料',act:'查看更新'},upload:{label:'參考照片／檔案',act:'查看檔案'},comment:{label:'留言',act:'查看回覆'},confirm:{label:'確認結果',act:'查看回覆'},booking:{label:'客戶預約',act:'查看預約'},lead:{label:'新客戶資料',act:'查看資料'},payment:{label:'匯款回報',act:'開收據'},brief:{label:'早報',act:'看早報'}};
 const HB_NOTIF=(function(){
   let list=[],prefs={},ready=false,started=false,timer=null,seen=null,subs=new Set(),busy=false,lastErr='';
   const emit=()=>subs.forEach(f=>{try{f()}catch(e){}});
@@ -17626,9 +17647,17 @@ const HB_NOTIF=(function(){
       const next=(data||[]).map(x=>({...x,target:x.target||{}}));
       if(seen){const fresh=next.filter(x=>x.unread&&(!seen.has(x.id)||seen.get(x.id)!==x.updated_at));if(fresh.length)toast(fresh[0],fresh.length)}
       seen=new Map(next.map(x=>[x.id,x.updated_at]));
-      list=next;ready=true;lastErr='';emit();
+      list=next;ready=true;lastErr='';emit();autoBrief();
     }catch(e){lastErr=e&&e.message||'讀取失敗';emit()}
     finally{busy=false}
+  }
+  /* App 點早報推播只會重新載入頁面，所以剛打開時如果今天的早報還沒看，就直接打開（一天一次） */
+  let briefTried=false;const born=Date.now();
+  function autoBrief(){
+    if(briefTried||!HB_isNative()||Date.now()-born>60000)return;
+    const td=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(d),n=list.find(x=>x.kind==='brief'&&x.unread&&td(new Date(x.created_at))===td(new Date()));if(!n)return;
+    briefTried=true;let k=0;
+    const go=()=>{if(window.__hbQuickUsed||document.querySelector('.hb-casemodal,dialog[open],.hb-crewsheet'))return;if(window.HB_nav&&/^(landing|home)$/.test(window.__hbView||''))open(n);else if(++k<20)setTimeout(go,500)};go();
   }
   async function loadPrefs(){try{const {data}=await q.rpc('hb_notif_prefs');prefs=data||{};emit()}catch{}}
   async function start(){
@@ -17707,7 +17736,7 @@ function HbNotifBell(){
       cfg?h('div',{className:'hbn-cfg'},
         h('p',{className:'hbn-note'},'只影響你自己的帳號，電腦與手機同步。'),
         h('div',{className:'hbn-cfgsec'},'業主更新'),pref('client_info','客戶資料／裝修需求更新'),pref('upload','上傳參考照片或檔案'),pref('comment','留言、回報缺失'),pref('confirm','圖面確認、簽署結果'),pref('payment','官方 LINE 客人回報已匯款'),
-        h('div',{className:'hbn-cfgsec'},'系統通知'),pref('booking','客戶預約'),pref('lead','新客人（官方 LINE、客戶資料表）'),
+        h('div',{className:'hbn-cfgsec'},'系統通知'),pref('booking','客戶預約'),pref('lead','新客人（官方 LINE、客戶資料表）'),pref('brief','早報（每天早上 7 點）'),
         h('div',{className:'hbn-cfgsec'},'手機'),pref('push','App 推播（關掉後仍會留在通知中心）'),
         h('button',{type:'button',className:'hbn-done',onClick:()=>setCfg(false)},'完成'))
       :h(u.default.Fragment,null,
@@ -18274,6 +18303,11 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
   const h=u.default.createElement,{all,today,ready,error,sync}=tk;
   const [editing,setEditing]=u.useState(null),[drawer,setDrawer]=u.useState(null),[cfList,setCfList]=u.useState(false),[cfOpen,setCfOpen]=u.useState(null),[full,setFull]=u.useState(''),[toast,setToast]=u.useState('');
   u.useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),3200);return()=>clearTimeout(t)},[toast]);
+  /* 早報：推播、通知中心點進來時打開 */
+  const [brief,setBrief]=u.useState(false);
+  u.useEffect(()=>{if(!compact)return;const f=()=>{setBrief(true);pays.reload();tk.reload()},x=()=>setBrief(false);window.addEventListener('hb-open-brief',f);window.addEventListener('hb-close-brief',x);
+    try{if(sessionStorage.getItem('hb_open_brief')){sessionStorage.removeItem('hb_open_brief');f()}}catch{}
+    return()=>{window.removeEventListener('hb-open-brief',f);window.removeEventListener('hb-close-brief',x)}},[]);
   u.useEffect(()=>{const f=()=>{setLeadList(true);leads.reload()};window.addEventListener('hb-open-lead',f);
     try{if(sessionStorage.getItem('hb_open_ld')){sessionStorage.removeItem('hb_open_ld');f()}}catch{}
     return()=>window.removeEventListener('hb-open-lead',f)},[]);
@@ -18883,6 +18917,7 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
         onSave:v=>{const {isNew,...task}=v;if(isNew?tk.add(task):tk.replace(task)){setEditing(null);let msg=isNew?'已新增':'已儲存';if(isNew&&compact){setCNew(task.id);if(task.due&&!HB_wbIsFollow(task)){if(task.due!==(cDay||today)){setCDay(task.due);msg+='，已切到 '+(+task.due.slice(5,7))+'/'+(+task.due.slice(8,10))}setCUp(false)}}say(msg)}},
         onDelete:v=>{if(confirm('確定刪除「'+v.title+'」？')&&tk.update(v,{deleted:true})){setEditing(null);say('已刪除')}}}),
       leadList&&h(HbLeadList,{leads,today,say,onClose:()=>setLeadList(false)}),
+      brief&&h(HbBrief,{all,today,pays,ready:tk.ready,onOpen:t=>HB_wbIsFollow(t)?(setBrief(false),openDrawer(t)):setEditing({...t}),onPay:()=>{setBrief(false);setPayList(true)},onClose:()=>setBrief(false)}),
       payList&&h(HbPayList,{pays,today,say,onClose:()=>setPayList(false),onReceipt:payReceipt}),
       cfList&&h(HbConfirmList,{cf,projects,pv:cfList==='all'?'':pv,onClose:()=>setCfList(false),onOpen:id=>setCfOpen({id}),onNew:()=>setCfOpen({id:null,n:Date.now()})}),
       cfOpen&&h(HbConfirmDrawer,{key:(cfOpen.id||'new')+(cfOpen.n||''),id:cfOpen.id,projects,pv,say,onOpenProject,onChanged:cf.reload,onClose:()=>{setCfOpen(null);cf.reload()}}),
@@ -19376,6 +19411,7 @@ function Gy(){let[l,t]=(0,u.useState)(!0),[e,n]=(0,u.useState)(!1),[a,i]=(0,u.us
   window.HB_projOps={update:S,remove:M,notify:g};
   window.HB_nav=t=>{t=t||{};
     if(t.pr){try{sessionStorage.setItem("hb_open_pr",t.pr)}catch{}if(o==="receipts")window.dispatchEvent(new CustomEvent("hb-open-pr",{detail:{id:t.pr}}));else f("receipts");return!0}
+    if(t.brief){if(o==="home")window.dispatchEvent(new CustomEvent("hb-open-brief"));else{try{sessionStorage.setItem("hb_open_brief","1")}catch{}f("home")}return!0}
     if(t.ld){if(o==="home")window.dispatchEvent(new CustomEvent("hb-open-lead"));else{try{sessionStorage.setItem("hb_open_ld","1")}catch{}f("home")}return!0}
     if(t.cf){if(o==="home")window.dispatchEvent(new CustomEvent("hb-open-confirm",{detail:{id:t.cf}}));else{try{sessionStorage.setItem("hb_open_cf",t.cf)}catch{}f("home")}return!0}
     if(t.tab&&t.project){if(!a.some(x=>x.id===t.project)){g("找不到這個案件，或你沒有這個案件的權限");return!1}
@@ -19384,7 +19420,7 @@ function Gy(){let[l,t]=(0,u.useState)(!0),[e,n]=(0,u.useState)(!1),[a,i]=(0,u.us
     if(t.project&&a.some(x=>x.id===t.project)){r(t.project);hbSetOpenTab("overview");hbSetNavN(x=>x+1);f("detail");return!0}
     f("home");return!0};
   /* App 桌面小工具的按鈕：回傳 done＝已打開，wait＝畫面還沒好、稍後再叫一次 */
-  window.HB_quickGo=k=>{if(l)return"wait";
+  window.HB_quickGo=k=>{window.__hbQuickUsed=1;window.dispatchEvent(new CustomEvent("hb-close-brief"));if(l)return"wait";
     if(k==="expense"){if(document.querySelector(".hb-casemodal"))return"done";window.__hbLedNew=1;if(o==="ledger")window.dispatchEvent(new CustomEvent("hb-led-new"));else f("ledger");return"done"}
     let tab={defect:"defects",material:"materials"}[k];if(!tab||document.querySelector(".hb-casemodal"))return"done";
     if(!document.querySelector(".wbk-mq")||!window.HB_quickAdd){if(o!=="home")f("home");return"wait"}
