@@ -13404,16 +13404,19 @@ function HbLedPay({v,set,banks,amount}){
     C("div",{className:"lb",role:"group","aria-label":"怎麼付"},"怎麼付",C("div",{className:"cats"},[["bank","匯款"],["cash","現金"],["both","匯款＋現金"]].map(([k,l])=>C("button",{key:k,type:"button","aria-pressed":v.pay===k,onClick:()=>set("pay",v.pay===k?"":k)},l)))),
     v.pay==="bank"||v.pay==="both"?C("label",null,"用哪間銀行匯款",C("select",{value:v.bank,onChange:e=>set("bank",e.target.value)},C("option",{value:""},"請選銀行"),used.length?C("optgroup",{label:"用過的"},used.map(opt)):null,C("optgroup",{label:"全部銀行"},all.filter(b=>!used.includes(b)).map(opt)))):null,
     v.pay==="both"?C("label",null,"現金給多少",C("input",{inputMode:"numeric",value:v.cash,placeholder:"0",onChange:e=>set("cash",e.target.value.replace(/[^\d,.]/g,""))}),amt>0&&c>0&&c<amt?C("span",{className:"rest"},"匯款 "+HB_money(amt-c)+"・現金 "+HB_money(c)):null):null)}
-/* 廠商領據：金額和案件在領據裡，這裡只補怎麼付 */
+/* 廠商領據：在這裡改金額、日期、怎麼付，會直接改到那張領據 */
 function HbLedgerVendorPay({row,banks,onClose,onDone}){
-  let C=u.default.createElement,x=row.vrow,[v,setV]=(0,u.useState)(()=>HB_ledPayInit(x,banks)),[busy,setBusy]=(0,u.useState)(false),[err,setErr]=(0,u.useState)("");
-  let save=async e=>{e.preventDefault();let o=HB_ledPayOut(v,row.amount);if(o.err){setErr(o.err);return}
+  let C=u.default.createElement,x=row.vrow,[v,setV]=(0,u.useState)(()=>({amount:String(HB_num(x.amount)),date:x.receipt_date||"",...HB_ledPayInit(x,banks)})),amt=Math.round(HB_num(v.amount)),set=(k,y)=>{setErr("");setV(o=>({...o,[k]:y}))},[busy,setBusy]=(0,u.useState)(false),[err,setErr]=(0,u.useState)("");
+  let save=async e=>{e.preventDefault();if(!(amt>0)){setErr("請填金額");return}let o=HB_ledPayOut(v,amt);if(o.err){setErr(o.err);return}
+    if(amt!==HB_num(x.amount))o.amount=amt;if(v.date!==(x.receipt_date||""))o.receipt_date=v.date||null;
     setBusy(true);setErr("");let w=await q.from("sitelog_vendor_receipts").update(o).eq("id",x.id).select("id");
-    if(w.error||!(w.data||[]).length){setErr("儲存失敗："+(w.error?w.error.message:"請重新登入後再試"));setBusy(false);return}onDone("已記下付款方式")};
+    if(w.error||!(w.data||[]).length){setErr("儲存失敗："+(w.error?w.error.message:"請重新登入後再試"));setBusy(false);return}onDone("已更新 "+row.label,o.receipt_date?o.receipt_date.slice(0,7):"")};
   return HB_modal("div",{role:"dialog","aria-modal":"true","aria-label":"付款方式",style:{position:"fixed",inset:0,background:"rgba(30,26,22,.45)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}},
     C("form",{className:"hb-led-f",onSubmit:save,noValidate:true},C("h2",null,row.label),
-      C("p",{className:"sum"},C("b",null,HB_money(row.amount)),C("span",null,row.caseName+(row.noDate?"":"・"+row.date.replace(/-/g,"/")))),
-      C(HbLedPay,{v,set:(k,y)=>{setErr("");setV(o=>({...o,[k]:y}))},banks,amount:row.amount}),
+      C("p",{className:"sum"},C("span",null,row.caseName)),
+      C("label",null,"金額",C("input",{className:"amt",inputMode:"numeric",value:v.amount,onChange:e=>set("amount",e.target.value.replace(/[^\d,.]/g,""))}),amt!==HB_num(x.amount)&&amt>0?C("span",{className:"rest"},"廠商領據的金額也會一起改成 "+HB_money(amt)):null),
+      C("label",null,"日期",C("input",{type:"date",value:v.date,onChange:e=>set("date",e.target.value)})),
+      C(HbLedPay,{v,set,banks,amount:v.amount}),
       err?C("p",{className:"err",role:"alert"},err):null,
       C("div",{className:"act"},C("button",{type:"button",onClick:onClose,disabled:busy},"取消"),C("button",{type:"submit",className:"solid",disabled:busy},busy?"儲存中…":"儲存"))))}
 /* 同一案件、同一期別開過兩份收據時只算最新的一份，舊的標「重複」不計入 */
@@ -13563,7 +13566,7 @@ function HbLedgerHub({onBack,notify,projects}){
       cases.length?C("ul",{className:"hb-led-list"},cases.map(c=>C("li",{key:c.key},C("button",{type:"button",className:"hb-led-case",onClick:()=>setPick(c.key)},C("b",null,c.name),C("div",null,C("span",null,C("small",null,"已收"),money(c.s.in)),C("span",null,C("small",null,"已支出"),money(c.s.out)),C("span",{className:c.s.net<0?"neg":""},C("small",null,"剩餘"),money(c.s.net))))))):C("p",{className:"hb-led-tip"},"還沒有收支紀錄。"),
       d?C(u.default.Fragment,null,
         dupN?C("p",{className:"hb-led-tip w"},"有 "+dupN+" 筆收據的案件和期別重複，只算最新的一份，其他畫線不計入。"):null,
-        C("p",{className:"hb-led-tip"},"收據和廠商領據會自動帶入。有開領據的不用再記一次，點那一筆就能補銀行和現金。"),
+        C("p",{className:"hb-led-tip"},"收據和廠商領據會自動帶入。有開領據的不用再記一次，點那一筆就能改金額、補銀行和現金。"),
         rows.length?C("button",{type:"button",className:"txt",disabled:busy,onClick:out},busy?"匯出中…":"匯出 Excel"):null):null),
     form?C(form.vrow?HbLedgerVendorPay:HbLedgerForm,{key:form.id||"new",row:form,projects:projs,banks,onClose:()=>setForm(null),onDone:(m,mo)=>{setForm(null);notify(m);if(mo&&tab==="month")setMon(mo);load()}}):null);
 }
