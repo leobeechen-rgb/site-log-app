@@ -9368,7 +9368,7 @@ var HB_PAY_CSS=`.wb-modal:has(.hbpay){width:min(760px,calc(100vw - 24px))}
 .hbpay-msg{margin-top:10px}.hbpay-msg textarea{width:100%;min-height:92px;border:1px solid #CFC3AE;border-radius:4px;background:#FFFDF9;padding:10px;font:inherit;font-size:15px;line-height:1.7;resize:vertical}
 .hbpay-msg div{display:flex;gap:8px;margin-top:6px;align-items:center}.wb-modal .hbpay-msg .skip{border:0;margin-left:auto;color:#6A6056;padding:0 4px}
 @media (max-width:680px){.hbpay{padding:12px 16px 16px}.hbpay-sum b{font-size:18px}.hbpay-r{grid-template-columns:minmax(0,1fr) auto}.hbpay-m{grid-column:2;grid-row:1}.hbpay-d{grid-column:1/-1}.hbpay-d input{font-size:16px;min-height:44px}.hbpay-a{grid-column:1/-1}.wb-modal .hbpay-a button,.wb-modal .hbpay-msg button{flex:1;min-height:44px}.wb-modal .hbpay-msg .skip{flex:none}.hbpay-msg textarea{font-size:16px}}`;
-/* ---------- 早報（2026-12-31）：今天、逾期、還沒收的款；每天早上 7 點由資料庫排程 hb_morning_brief 推播 ---------- */
+/* ---------- 早報（2026-12-31）：今天、還沒收的款（不列逾期）；每天早上 7 點由資料庫排程 hb_morning_brief 推播 ---------- */
 var HB_BRIEF_CSS=`.wb-modal:has(.hbbr){width:min(560px,calc(100vw - 24px))}
 .hbbr{padding:6px 20px 22px;color:#2A2622}.hbbr h4{margin:18px 0 2px;font-size:15px;font-weight:500;color:#2E4A3C}.hbbr h4.late{color:#A33A2A}
 .hbbr ul{list-style:none;margin:0;padding:0}.hbbr li{border-top:1px solid #E4DACA}
@@ -9379,12 +9379,10 @@ var HB_BRIEF_CSS=`.wb-modal:has(.hbbr){width:min(560px,calc(100vw - 24px))}
 function HbBrief({all,today,pays,ready,onOpen,onPay,onClose}){
   let C=u.default.createElement,md=d=>(+d.slice(5,7))+"/"+(+d.slice(8,10)),tm=t=>t.time||((/^(\d{1,2}:\d{2})/.exec(t.title||"")||[])[1]||""),nm=t=>t.time?t.title:String(t.title||"").replace(/^\d{1,2}:\d{2}\s*/,"")||t.title,key=t=>tm(t).padStart(5,"0");
   let L=all.filter(t=>!t.done&&t.due&&String(t.id).indexOf("pay:")!==0),now=L.filter(t=>HB_wbOnDate(t,today)).sort((a,b)=>(tm(a)?0:1)-(tm(b)?0:1)||key(a).localeCompare(key(b)));
-  let late=L.filter(t=>t.due<today&&!HB_wbIsAgenda(t)&&!HB_wbOnDate(t,today)).sort((a,b)=>b.due.localeCompare(a.due));
   let row=(t,d)=>C("li",{key:t.id},C("button",{type:"button",onClick:()=>onOpen(t)},C("span",{className:"d"},d),C("span",null,C("b",null,nm(t)),t.projectName&&t.projectName!=="公司事務"||t.dueEnd&&t.dueEnd>today?C("small",null,[t.projectName!=="公司事務"&&t.projectName,t.dueEnd&&t.dueEnd>today&&"到 "+md(t.dueEnd)].filter(Boolean).join("・")):null)));
   let wait=C("p",null,"讀取中…");
   return C(HbWbModal,{title:md(today)+" "+HB_wbWeek(today)+" 早報",sub:"BULLETIN",onClose},C("style",null,HB_BRIEF_CSS),C("div",{className:"hbbr"},
     C("h4",null,"今天"+(now.length?" "+now.length+" 件":"")),!ready&&!now.length?wait:now.length?C("ul",null,now.map(t=>row(t,tm(t)||"整天"))):C("p",null,"今天沒有排事情"),
-    late.length?C(u.default.Fragment,null,C("h4",{className:"late"},"逾期 "+late.length+" 件"),C("ul",null,late.map(t=>row(t,md(t.due))))):null,
     C("h4",null,"還沒收的款"),pays.error?C("p",null,pays.error):!pays.ready?wait:pays.rows.length?C("ul",null,pays.rows.map(x=>{let n=x.due?HB_wbDiff(x.due,today):null;
       return C("li",{key:x.key},C("button",{type:"button",onClick:onPay},C("span",{className:"d"},x.due?md(x.due):"未排"),C("span",null,C("b",null,x.projName),C("small",null,x.name)),
         C("span",{className:"m"},x.amount!=null?HB_money(x.amount):"",C("small",{className:n!=null&&n<=0?"late":""},n==null?"還沒排日期":n<0?"已過 "+(-n)+" 天":n===0?"今天到期":"還有 "+n+" 天"))))})):C("p",null,"目前沒有待收款項")));
@@ -18536,8 +18534,8 @@ function HbWorkbench({tk,projects,onOpenProject,onCalendar,onTodayHub,proj,setPr
     const onDay=t=>HB_wbOnDate(t,day);
     /* 第一欄：當天有時間的行程（不含追蹤、購物） */
     const timed=list.filter(t=>!t.deleted&&!t.done&&!HB_wbIsFollow(t)&&!isShop(t)&&onDay(t)&&toMin(t.time)!=null).sort((a,b)=>toMin(a.time)-toMin(b.time));
-    /* 第二欄：當天到期（今天另含逾期），不含未排日期與購物 */
-    const dayOpen=openTasks.filter(t=>!isShop(t)&&t.due&&(onDay(t)||(isToday&&overdue(t)))&&(fx[t.id]||toMin(t.time)==null||!onDay(t)));
+    /* 第二欄：當天到期，不含逾期（2027-01-01，逾期只從「逾期」數字點進去看）、未排日期與購物 */
+    const dayOpen=openTasks.filter(t=>!isShop(t)&&t.due&&onDay(t)&&(fx[t.id]||toMin(t.time)==null||!onDay(t)));
     const openList=isToday?[...cfTodo.map(x=>({_cf:x})),...dayOpen]:dayOpen;
     const openCount=openList.filter(t=>t._cf||(fx[t.id]!=='leaving'&&fx[t.id]!=='saving')).length;
     /* 第三欄：今天顯示全部未結案追蹤；其他日期只顯示當天要追蹤的 */
